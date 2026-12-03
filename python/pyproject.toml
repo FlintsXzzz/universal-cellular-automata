@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uca-engine"
+version = "1.0.0"
+description = "Universal Cellular Automata Simulation Engine"
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26"]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.8"]
+
+[project.scripts]
+uca = "uca_engine.cli:main"
+
+[tool.setuptools]
+packages = [
+    "uca_engine",
+    "uca_engine.core",
+    "uca_engine.rules",
+    "uca_engine.models",
+    "uca_engine.neighborhoods",
+    "uca_engine.visualization",
+    "uca_engine.experiments",
+    "uca_engine.analysis",
+]

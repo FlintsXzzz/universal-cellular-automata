@@ -1,0 +1,18 @@
+{
+  "id": "epidemic_sir",
+  "name": "Epidemic SIR",
+  "category": "scientific",
+  "description": "Lattice SIR: susceptible cells infect with probability beta per infectious neighbour, infectious cells recover with probability gamma. Educational abstraction of contact-process epidemics, not an epidemiological forecasting model.",
+  "reference": "Grassberger, P. (1983). On the critical behavior of the general epidemic process and dynamical percolation. Mathematical Biosciences 63(2), 157-172.",
+  "dimensions": 2,
+  "states": 3,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "epidemic", "beta": 0.35, "gamma": 0.1 },
+  "initialization": { "type": "random", "density": 0.01 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": { "seed": 7 }
+}

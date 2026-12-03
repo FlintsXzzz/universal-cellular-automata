@@ -1,0 +1,155 @@
+{
+  "cases": [
+    {
+      "model": "game_of_life",
+      "case": "blinker",
+      "path": "game_of_life/blinker.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "glider",
+      "path": "game_of_life/glider.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "glider_periodic",
+      "path": "game_of_life/glider_periodic.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "gosper_gun",
+      "path": "game_of_life/gosper_gun.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "r_pentomino",
+      "path": "game_of_life/r_pentomino.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "random24",
+      "path": "game_of_life/random24.json"
+    },
+    {
+      "model": "highlife",
+      "case": "random",
+      "path": "highlife/random.json"
+    },
+    {
+      "model": "seeds",
+      "case": "random",
+      "path": "seeds/random.json"
+    },
+    {
+      "model": "day_and_night",
+      "case": "random",
+      "path": "day_and_night/random.json"
+    },
+    {
+      "model": "brians_brain",
+      "case": "random",
+      "path": "brians_brain/random.json"
+    },
+    {
+      "model": "star_wars",
+      "case": "random",
+      "path": "star_wars/random.json"
+    },
+    {
+      "model": "immigration",
+      "case": "random",
+      "path": "immigration/random.json"
+    },
+    {
+      "model": "rule30",
+      "case": "single_seed",
+      "path": "rule30/single_seed.json"
+    },
+    {
+      "model": "rule90",
+      "case": "single_seed",
+      "path": "rule90/single_seed.json"
+    },
+    {
+      "model": "rule110",
+      "case": "single_seed",
+      "path": "rule110/single_seed.json"
+    },
+    {
+      "model": "rule184",
+      "case": "random",
+      "path": "rule184/random.json"
+    },
+    {
+      "model": "cyclic",
+      "case": "random",
+      "path": "cyclic/random.json"
+    },
+    {
+      "model": "forest_fire",
+      "case": "random",
+      "path": "forest_fire/random.json"
+    },
+    {
+      "model": "majority",
+      "case": "random",
+      "path": "majority/random.json"
+    },
+    {
+      "model": "excitable_media",
+      "case": "random",
+      "path": "excitable_media/random.json"
+    },
+    {
+      "model": "totalistic_demo",
+      "case": "random",
+      "path": "totalistic_demo/random.json"
+    },
+    {
+      "model": "epidemic_sir",
+      "case": "random",
+      "path": "epidemic_sir/random.json"
+    },
+    {
+      "model": "rock_paper_scissors",
+      "case": "random",
+      "path": "rock_paper_scissors/random.json"
+    },
+    {
+      "model": "vegetation",
+      "case": "random",
+      "path": "vegetation/random.json"
+    },
+    {
+      "model": "lenia",
+      "case": "noise",
+      "path": "lenia/noise.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "boundary_periodic",
+      "path": "game_of_life/boundary_periodic.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "boundary_reflective",
+      "path": "game_of_life/boundary_reflective.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "boundary_clamp",
+      "path": "game_of_life/boundary_clamp.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "update_sequential",
+      "path": "game_of_life/update_sequential.json"
+    },
+    {
+      "model": "game_of_life",
+      "case": "update_random",
+      "path": "game_of_life/update_random.json"
+    }
+  ],
+  "version": "1.0"
+}

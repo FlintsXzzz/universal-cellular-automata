@@ -1,0 +1,63 @@
+"""Initialisation parity with the shared fixtures produced by the reference."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from uca_engine import Simulation
+from uca_engine.core.spec import load_library
+
+ROOT = Path(__file__).resolve().parents[2]
+CASES = json.loads((ROOT / "shared" / "fixtures" / "initialization.json").read_text())
+LIB = load_library()
+
+
+@pytest.mark.parametrize(
+    "case", CASES, ids=[f"{c['model']}::{c['init']['type']}" for c in CASES]
+)
+def test_initialization_matches_reference(case):
+    model = dict(LIB[case["model"]])
+    sim = Simulation(
+        model, shape=tuple(case["shape"]), seed=case["seed"], initialize=False
+    )
+    sim.initialize(case["init"])
+    if model.get("dtype") == "float32":
+        np.testing.assert_allclose(
+            sim.grid.reshape(-1).astype(np.float64),
+            np.asarray(case["data"], dtype=np.float64),
+            rtol=0,
+            atol=1e-6,
+        )
+    else:
+        assert sim.grid.reshape(-1).tolist() == case["data"]
+
+
+def test_random_density_is_approximately_respected():
+    sim = Simulation("game_of_life", shape=(100, 100), seed=1, initialize=False)
+    sim.initialize({"type": "random", "density": 0.3})
+    assert abs(sim.grid.mean() - 0.3) < 0.02
+
+
+def test_uniform_fills_every_cell():
+    sim = Simulation("cyclic", shape=(4, 4), initialize=False)
+    sim.initialize({"type": "uniform", "value": 3})
+    assert (sim.grid == 3).all()
+
+
+def test_from_array_requires_matching_length():
+    from uca_engine.core.grid import SpecError
+
+    sim = Simulation("game_of_life", shape=(4, 4), initialize=False)
+    with pytest.raises(SpecError):
+        sim.initialize({"type": "from_array", "data": [1, 0, 1]})
+
+
+def test_pattern_initialization_places_cells():
+    sim = Simulation("game_of_life", shape=(10, 10), initialize=False)
+    sim.initialize({"type": "pattern", "name": "glider", "x": 2, "y": 2})
+    assert int(sim.grid.sum()) == 5
+    assert sim.grid[2, 3] == 1  # glider's top-left cell offset

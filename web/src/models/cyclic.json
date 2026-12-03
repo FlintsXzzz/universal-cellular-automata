@@ -1,0 +1,18 @@
+{
+  "id": "cyclic",
+  "name": "Cyclic Cellular Automaton",
+  "category": "complex",
+  "description": "Cells advance one state when enough neighbours already hold the next state, producing self-organising spiral waves.",
+  "reference": "Fisch, R., Gravner, J., Griffeath, D. (1991). Cyclic cellular automata in two dimensions. In Spatial Stochastic Processes, Birkhauser.",
+  "dimensions": 2,
+  "states": 10,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "cyclic", "threshold": 1 },
+  "initialization": { "type": "random_states", "density": 1 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

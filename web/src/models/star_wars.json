@@ -1,0 +1,18 @@
+{
+  "id": "star_wars",
+  "name": "Star Wars",
+  "category": "classical",
+  "description": "Four-state Generations rule B2/S345 that produces long-lived glider guns and chaotic fronts.",
+  "reference": "B2/S345/4, LifeWiki 'Star Wars'.",
+  "dimensions": 2,
+  "states": 4,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "dead",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "generations", "birth": [2], "survival": [3, 4, 5] },
+  "initialization": { "type": "random", "density": 0.35 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

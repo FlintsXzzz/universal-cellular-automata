@@ -1,0 +1,22 @@
+{
+  "id": "totalistic_demo",
+  "name": "Totalistic 3-State Demo",
+  "category": "custom",
+  "description": "Demonstrates the k-colour totalistic rule family: the next state depends only on the sum of neighbour states, read from an explicit lookup table.",
+  "reference": "Wolfram, S. (1984). Universality and complexity in cellular automata. Physica D 10(1-2), 1-35.",
+  "dimensions": 2,
+  "states": 3,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": {
+    "type": "totalistic",
+    "include_center": false,
+    "table": [0, 1, 1, 2, 2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+  },
+  "initialization": { "type": "random_states", "density": 0.4 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

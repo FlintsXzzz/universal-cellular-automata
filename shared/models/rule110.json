@@ -1,0 +1,18 @@
+{
+  "id": "rule110",
+  "name": "Elementary Rule 110",
+  "category": "elementary",
+  "description": "Proven Turing-complete one-dimensional automaton, class IV behaviour.",
+  "reference": "Cook, M. (2004). Universality in Elementary Cellular Automata. Complex Systems 15(1), 1-40.",
+  "dimensions": 1,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "custom", "offsets": [[-1], [1]] },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "elementary", "code": 110 },
+  "initialization": { "type": "centered", "value": 1, "width": 1 },
+  "defaultSize": { "width": 201 },
+  "parameters": {}
+}

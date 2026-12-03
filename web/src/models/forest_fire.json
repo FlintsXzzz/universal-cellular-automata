@@ -1,0 +1,18 @@
+{
+  "id": "forest_fire",
+  "name": "Forest Fire",
+  "category": "scientific",
+  "description": "Stochastic percolation model: trees grow on empty cells, lightning ignites trees, fire spreads to adjacent trees and burns out. Simplified educational model, not an empirically calibrated fire-spread predictor.",
+  "reference": "Drossel, B. & Schwabl, F. (1992). Self-organized critical forest-fire model. Physical Review Letters 69(11), 1629-1632.",
+  "dimensions": 2,
+  "states": 3,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "dead",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "stochastic_fire", "growth": 0.01, "lightning": 0.0005 },
+  "initialization": { "type": "random", "density": 0.6 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": { "seed": 12345 }
+}

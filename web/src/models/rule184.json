@@ -1,0 +1,18 @@
+{
+  "id": "rule184",
+  "name": "Elementary Rule 184",
+  "category": "elementary",
+  "description": "Traffic-flow model: cars move right into empty cells, capturing jams and fundamental-diagram behaviour.",
+  "reference": "Wolfram, S. (1983); used as the paradigmatic traffic CA.",
+  "dimensions": 1,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "custom", "offsets": [[-1], [1]] },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "elementary", "code": 184 },
+  "initialization": { "type": "random", "density": 0.4 },
+  "defaultSize": { "width": 201 },
+  "parameters": {}
+}

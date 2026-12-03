@@ -1,0 +1,967 @@
+{
+  "schema_version": "1.0",
+  "snapshot_date": "2026-12-03",
+  "project": "Universal Cellular Automata research dossier",
+  "notes": [
+    "Source: primary repositories/docs/source files where verified; no app source modified.",
+    "Unknown license is not no-license; no-license found is not safe to copy.",
+    "External performance claims are project-reported unless independently reproduced.",
+    "No candidate packages installed; no untrusted scripts executed; no source copied.",
+    "Snapshot can become stale; recheck licenses and canonical URLs before adoption.",
+    "2026-12-03 correction pass: canonical URLs, licenses, and source paths independently rechecked against primary sources; original 2026-12-01 statements are preserved in CORRECTION_LOG.md where corrected."
+  ],
+  "status_labels": {
+    "VERIFIED": "confirmed from primary source in this research pass",
+    "SOURCE_INSPECTED": "read-only source inspection performed",
+    "PROJECT_REPORTED": "claim made by project; not independently reproduced",
+    "UNKNOWN": "not found or not verified",
+    "NOT_VERIFIED": "not independently tested",
+    "NOT_FOUND": "repository/resource not found at attempted URL",
+    "NO_LICENSE_FOUND": "no license evidence found in inspected source"
+  },
+  "uca_itself": {
+    "name": "Universal Cellular Automata",
+    "short_name": "UCA Engine",
+    "repo": "/home/hype/projects/universal-cellular-automata",
+    "branch": "master",
+    "commits": "no commits yet; files untracked",
+    "app_source_modified": false,
+    "license": {
+      "value": null,
+      "status": "UNKNOWN",
+      "root_license_file_found": false,
+      "pyproject_license_field_found": false,
+      "web_license_field_found": false,
+      "note": "No UCA LICENSE/COPYING/NOTICE found. Not public-domain; not infer MIT/Apache."
+    },
+    "environment_verified": {
+      "os": "Linux WSL2",
+      "arch": "x86_64",
+      "node": "v24.21.0",
+      "python": "3.14.4",
+      "memory_constraint_note": "research performed with WSL2 8GB consciousness; no stress testing"
+    },
+    "verification": {
+      "command": "scripts/verify.sh",
+      "result": "PASS all gates green",
+      "date": "2026-12-01",
+      "python_tests": 201,
+      "web_tests": 93,
+      "web_test_files": 11,
+      "models_validated": true,
+      "patterns": 9,
+      "fixture_byte_identical_regen": true,
+      "typescript": true,
+      "vite_build": true
+    },
+    "semantics": {
+      "normative_doc": "docs/SEMANTICS.md",
+      "version": "1.0",
+      "model_as_data": true,
+      "dimensions": [
+        1,
+        2,
+        3
+      ],
+      "states_min": 2,
+      "states_max": 65536,
+      "max_cells": 16777216,
+      "max_neighbor_offsets": 4096,
+      "boundaries": [
+        "periodic",
+        "dead",
+        "reflective",
+        "clamp"
+      ],
+      "updates": [
+        "synchronous",
+        "sequential",
+        "random"
+      ],
+      "cell_types": [
+        "int32",
+        "float32"
+      ],
+      "rule_types_count": 13,
+      "rule_types": [
+        "life",
+        "generations",
+        "elementary",
+        "totalistic",
+        "cyclic",
+        "majority",
+        "immigration",
+        "stochastic_fire",
+        "excitable",
+        "epidemic",
+        "vegetation",
+        "continuous",
+        "expression"
+      ],
+      "rng": {
+        "algorithm": "Mulberry32",
+        "seed_default": 0,
+        "exact_32_bit": true,
+        "order": "documented full-grid draw order",
+        "step_back_restores_rng": false
+      },
+      "history_limit_default": 64,
+      "int32_exact": true,
+      "float32_tolerance": 1e-06,
+      "offsets_sorted": "lexicographic",
+      "custom_offsets_exclude_zero": true
+    },
+    "architecture": {
+      "python": {
+        "package": "uca-engine",
+        "version": "1.0.0",
+        "python_requires": ">=3.10",
+        "engine": "NumPy",
+        "cli": "uca / python -m uca_engine.cli",
+        "venv": "python/.venv",
+        "note": "uv-created venv has no pip; use uv pip for setup"
+      },
+      "typescript": {
+        "package": "universal-cellular-automata-web",
+        "react": "18.3.1",
+        "vite": "5.4.11",
+        "typescript": "5.6.3",
+        "vitest": "2.1.8",
+        "strict": true,
+        "rendering": "Canvas2D ImageData Uint32Array"
+      },
+      "reference": "scripts/reference_impl.py no uca_engine imports",
+      "schema": "shared/schemas/model.schema.json JSON Schema 2020-12",
+      "shared_models": 20,
+      "shared_patterns": 9,
+      "fixtures": "generated shared/fixtures; don't hand edit",
+      "web_models_patterns_mirrored": true,
+      "verify": "scripts/verify.sh"
+    },
+    "not_implemented": [
+      "GPU acceleration",
+      "Web Worker simulation",
+      "SharedArrayBuffer",
+      "OffscreenCanvas worker rendering",
+      "sparse grid",
+      "unbounded world",
+      "HashLife",
+      "reversible CA",
+      "JAX backend",
+      "WASM backend",
+      "distributed execution",
+      "3D slice rendering beyond z=0"
+    ]
+  },
+  "known_parity_caveats": [
+    {
+      "id": "sequential_stale_padding",
+      "description": "Python sequential updates padded in place but not padding; TS work-array re-resolves boundaries."
+    },
+    {
+      "id": "random_neighbor_order_boundary",
+      "description": "Python uses padded immediate updates; TS resolves boundary each read; random results can differ."
+    },
+    {
+      "id": "continuous_boundary",
+      "description": "Python padded neighbor values vs TS skips out-of-bounds null in ContinuousRule."
+    },
+    {
+      "id": "centered_3d_initialization",
+      "description": "Python centered uses z offset; TS centered uses x/y; 3D semantics not fully pinned."
+    },
+    {
+      "id": "pattern_3d",
+      "description": "Pattern application not fully 3D across Python/TS."
+    },
+    {
+      "id": "expression_language_details",
+      "description": "Python and TS share the documented bindings (`s`,`n`,`t`,`x`,`y`,`z`,`g`,`r()`), constants (`pi`,`e`), and operators, but allowlist/scalar-vs-vector edge cases are not exhaustively parity-tested. `n` = count of neighbours equal to 1; `t` = neighbour sum."
+    },
+    {
+      "id": "schema_validation",
+      "description": "Python strict checks do not fully enforce JSON Schema additionalProperties."
+    },
+    {
+      "id": "background_schema",
+      "description": "Python and schema both use the top-level `background` property (default 0); `boundary` is a string enum. Earlier wording referencing `boundary.background` was incorrect."
+    },
+    {
+      "id": "rng_step_back",
+      "description": "step_back restores grid + generation but not RNG state."
+    },
+    {
+      "id": "version_metadata_mismatch",
+      "description": "Version labels differ: python package 1.0.0, CHANGELOG v0.1.0, SEMANTICS v1.0, web package 0.0.0 private. Not a functional defect; documented inconsistency."
+    }
+  ],
+  "projects": [
+    {
+      "name": "UCA Engine",
+      "category": "UCA itself",
+      "canonical_url": "/home/hype/projects/universal-cellular-automata",
+      "license": "UNKNOWN",
+      "status": "VERIFIED",
+      "role": "baseline"
+    },
+    {
+      "name": "CellPyLib",
+      "category": "Python CA library",
+      "canonical_url": "https://github.com/lantunes/cellpylib",
+      "docs": "https://cellpylib.org/",
+      "license": "Apache-2.0",
+      "license_evidence": "LICENSE.txt",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "cellpylib/ca_functions.py",
+        "cellpylib/ca_functions2d.py",
+        "cellpylib/rule_tables.py",
+        "cellpylib/ctrbl_rule.py",
+        "cellpylib/entropy.py",
+        "cellpylib/apen.py",
+        "cellpylib/langtons_loop.py",
+        "cellpylib/evoloop.py",
+        "tests",
+        "docs"
+      ],
+      "key_features": [
+        "functional evolve",
+        "evolve2d",
+        "BaseRule",
+        "NKSRule",
+        "BinaryRule",
+        "TotalisticRule",
+        "ReversibleRule",
+        "AsynchronousRule",
+        "periodic-only",
+        "dormant"
+      ],
+      "recommended_use": "API and test-shape reference; not a UCA parity source",
+      "identity_note": "Current tree has no `cellpylib/rules.py`, `cellpylib/nks_rule.py`, or `cellpylib/evolving_ca.py`. Rule classes BaseRule/NKSRule/BinaryRule/TotalisticRule/ReversibleRule/AsynchronousRule are defined in `cellpylib/ca_functions.py`; rule-table helpers are in `rule_tables.py`."
+    },
+    {
+      "name": "CAX",
+      "category": "JAX CA / NCA",
+      "canonical_url": "https://github.com/maxencefaldor/cax",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "src/cax/core/cs.py",
+        "src/cax/core/perceive/",
+        "src/cax/core/update/",
+        "src/cax/cs/",
+        "src/cax/nn/",
+        "src/cax/utils/render.py",
+        "examples",
+        "tests"
+      ],
+      "key_features": [
+        "JAX/Flax",
+        "ComplexSystem",
+        "perceive/update",
+        "arbitrary N-dimensional grid",
+        "CIRCULAR",
+        "ZERO",
+        "REFLECT",
+        "Life B/S",
+        "elementary CA",
+        "discrete + continuous",
+        "stochastic systems",
+        "keyed RNG",
+        "XLA"
+      ],
+      "project_reported_claims": [
+        "up to 2000x speedup not independently reproduced",
+        "ICLR relationship not independently verified"
+      ],
+      "recommended_use": "optional scientific/JAX/NCA backend",
+      "identity_note": "Current tree has no `src/cax/systems/`; concrete systems live under `src/cax/cs/` (lenia, flow_lenia, particle_lenia, particle_life, boids, elementary, langton_ant, life, ...)."
+    },
+    {
+      "name": "DynamicGrids.jl",
+      "category": "Julia CA engine",
+      "canonical_url": "https://github.com/cesaraustralia/DynamicGrids.jl",
+      "license": "MIT raw LICENSE.md; GitHub API NOASSERTION noted",
+      "license_evidence": "raw LICENSE.md MIT verified",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "src/DynamicGrids.jl",
+        "src/rules.jl",
+        "src/rulesets.jl",
+        "src/grid.jl",
+        "src/outputs/",
+        "src/wrappers/",
+        "src/boundaries.jl",
+        "src/simulationdata.jl",
+        "src/maprules.jl",
+        "src/modifyrule.jl",
+        "src/sequencerules.jl",
+        "src/sparseopt.jl",
+        "test"
+      ],
+      "key_features": [
+        "Rule",
+        "applyrule",
+        "modifyrule",
+        "Ruleset",
+        "SetCell",
+        "SetGrid",
+        "SetNeighbors",
+        "Combine",
+        "Chain",
+        "Sequence",
+        "Repeat",
+        "Cycle",
+        "Buffer",
+        "Copy",
+        "Overflow",
+        "DoubleBuffer",
+        "UpdateCopy",
+        "SingleCPU",
+        "ThreadedCPU",
+        "CuGPU",
+        "Wrap",
+        "Remove",
+        "Reflect",
+        "sparse",
+        "outputs"
+      ],
+      "recommended_use": "architecture reference, not UCA semantics replacement",
+      "identity_note": "Current tree has no `src/core.jl`, `src/grids.jl`, `src/processors.jl`, `src/neighborhoods.jl`, `src/rng.jl`, `src/sparse.jl`, `src/generator.jl`, or `src/adaptive.jl`."
+    },
+    {
+      "name": "Golly",
+      "category": "CA engine / pattern format",
+      "canonical_url": "https://sourceforge.net/projects/golly/",
+      "source_url": "https://golly.sourceforge.io/",
+      "license": "GPL-2.0-or-later",
+      "license_evidence": "COPYING in source tarball",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "gollybase/lifealgo.h",
+        "gollybase/lifealgo.cpp",
+        "gollybase/hlifealgo.h",
+        "gollybase/hlifealgo.cpp",
+        "gollybase/ghashbase.h",
+        "gollybase/ghashbase.cpp",
+        "gollybase/qlifealgo.h",
+        "gollybase/qlifealgo.cpp",
+        "gollybase/ruletable_algo.h",
+        "gollybase/ruletable_algo.cpp",
+        "gollybase/ruleloaderalgo.h",
+        "gollybase/ruleloaderalgo.cpp",
+        "gollybase/ghashdraw.cpp",
+        "gollybase/bgolly.cpp",
+        "Help/formats.html",
+        "Help/lua.html",
+        "docs"
+      ],
+      "key_features": [
+        "lifealgo",
+        "setrule",
+        "step",
+        "draw",
+        "HashLife",
+        "sparse unbounded",
+        "256-state rule-table modes",
+        "RuleLoader",
+        "RLE",
+        "MCell",
+        "CA",
+        "bgolly headless",
+        "timeline"
+      ],
+      "project_reported_claims": [
+        "release 5.1 observed",
+        "massive-generation claims not reproduced",
+        "approx 1e30 generation claim not reproduced"
+      ],
+      "license_caution": "GPL; not vendor into permissive UCA",
+      "canonical_github_note": "GollyGang/golly NOT_FOUND; do not cite"
+    },
+    {
+      "name": "Golly Ready",
+      "category": "GPU reaction-diffusion / mesh CA",
+      "canonical_url": "https://github.com/GollyGang/ready",
+      "license": "GPL-3.0-only",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "README.md",
+        "LICENSE",
+        "Source/OpenCL*",
+        "Source/ReactionDiffusion*",
+        "Source/Rule*",
+        "Source/Mesh*",
+        "src",
+        "resources",
+        "docs"
+      ],
+      "key_features": [
+        "continuous + discrete CA",
+        "reaction-diffusion",
+        "PDE",
+        "3D",
+        "mesh CA",
+        "OpenCL",
+        "VTK",
+        "XML",
+        "runtime rules",
+        "CPU fallback"
+      ],
+      "license_caution": "GPL-3.0-only"
+    },
+    {
+      "name": "FLAME GPU 2",
+      "category": "GPU agent simulation",
+      "canonical_url": "https://github.com/FLAMEGPU/FLAMEGPU2",
+      "license": "AGPL-3.0-only + commercial license option",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "LICENSE.md",
+        "README.md",
+        "src/flamegpu",
+        "include/flamegpu",
+        "Python bindings",
+        "tests"
+      ],
+      "key_features": [
+        "agent-based",
+        "CUDA",
+        "C++20",
+        "Python",
+        "strong CI",
+        "scalable agents"
+      ],
+      "license_caution": "AGPL; avoid for permissive UCA core"
+    },
+    {
+      "name": "Lenia",
+      "category": "continuous CA",
+      "canonical_url": "https://github.com/Chakazul/Lenia",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "source_paths": [
+        "Lenia.py",
+        "Python/Lenia.py",
+        "C++",
+        "CUDA",
+        "Docs"
+      ],
+      "key_features": [
+        "continuous CA",
+        "smooth kernel",
+        "growth function",
+        "scipy shift/wrap",
+        "FFT",
+        "CUDA",
+        "reikna",
+        "n-dimensional project claim"
+      ],
+      "scientific_note": "not independently validated as scientific UCA",
+      "paper": "https://arxiv.org/abs/1812.05430 not independently reviewed"
+    },
+    {
+      "name": "FlowLenia",
+      "category": "continuous mass-conserving CA",
+      "canonical_url": "https://github.com/erwanplantec/FlowLenia",
+      "license": "NO_LICENSE_FOUND",
+      "status": "VERIFIED",
+      "key_features": [
+        "mass conservation",
+        "JAX",
+        "IMGEP",
+        "experiment suite",
+        "research"
+      ],
+      "paper": "https://arxiv.org/abs/2212.07906 (paper; a paper license is not a software license)",
+      "license_evidence": "GitHub API license=null; /license 404; raw LICENSE, LICENSE.md, LICENSE.txt, COPYING all 404; README contains no license grant (checked 2026-12-03).",
+      "identity_note": "`maxencefaldor/FlowLenia` returns 404. `erwanplantec/FlowLenia` is the live repository; no software license was found, so no source reuse is permitted without maintainer permission.",
+      "do_not_copy": true
+    },
+    {
+      "name": "js-revca",
+      "category": "reversible CA",
+      "canonical_url": "https://github.com/dmishin/js-revca",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "reversible Margolus",
+        "is_invertible",
+        "pattern conversion",
+        "spaceship catcher",
+        "margolus-cpp MIT"
+      ],
+      "canonical_note": "agar3s/js-revca NOT_FOUND; do not cite"
+    },
+    {
+      "name": "TesseraGrid",
+      "category": "Python CA benchmarks",
+      "canonical_url": "https://github.com/James-HoneyBadger/TesseraGrid",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "active Python CA",
+        "benchmark methodology",
+        "docs/performance.md"
+      ],
+      "benchmark_status": "not reproduced",
+      "canonical_note": "waleedasif322/TesseraGrid NOT_FOUND; do not cite"
+    },
+    {
+      "name": "casim",
+      "category": "C++/Qt/OpenGL/Lua 3D CA simulator",
+      "canonical_url": "https://github.com/JuniMay/casim",
+      "license": "MIT (root LICENSE; third_party not reviewed)",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "C++/Qt/OpenGL desktop simulator",
+        "Lua rule scripts",
+        "3D cellular automata",
+        "qmake build",
+        "xtensor/xlt/lua/freeglut dependencies",
+        "third_party directory"
+      ],
+      "identity_note": "Canonical `JuniMay/casim` verified 2026-12-03. Earlier \"minimal Rust engine / double buffer / no PRNG\" description was incorrect."
+    },
+    {
+      "name": "CellularAutomata.jl",
+      "category": "Julia CA",
+      "canonical_url": "https://github.com/natj/CellularAutomata.jl",
+      "alternate_canonical_url": "https://github.com/MartinuzziFrancesco/CellularAutomata.jl",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "note": "multiple observed lineages"
+    },
+    {
+      "name": "Vivarium",
+      "category": "WebGPU CA toolkit",
+      "canonical_url": "https://github.com/WonderYard/vivarium",
+      "package_name": "@wonderyard/vivarium",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "WebGPU",
+        "TypeGPU",
+        "WGSL",
+        "u32 ids/newIds",
+        "double buffering",
+        "wrapping uniform",
+        "workgroup overhang",
+        "seeded mulberry32 in shader",
+        "device-loss recovery",
+        "typed read/write"
+      ],
+      "caveat": "no full UCA PRNG parity"
+    },
+    {
+      "name": "gpu-io",
+      "category": "WebGL GPGPU",
+      "canonical_url": "https://github.com/amandaghassaei/gpu-io",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "WebGL2",
+        "WebGL1",
+        "GPUComposer",
+        "GPULayer",
+        "GPUProgram",
+        "numBuffers=2",
+        "ping-pong",
+        "float16 polyfill",
+        "GLSL3 to GLSL1",
+        "WRAP/FILTER polyfill",
+        "headless Chrome"
+      ],
+      "maintenance": "dormant",
+      "caveat": "no CA benchmarks"
+    },
+    {
+      "name": "GOLDE",
+      "category": "C++ HashLife",
+      "canonical_url": "https://github.com/RyanJK5/GOLDE",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "LifeDataStructure",
+        "LifeAlgorithm",
+        "Topology",
+        "canonical quadtree DAG",
+        "join zero successor caches",
+        "8x8 65536 table",
+        "exact-N + greatest-power-of-2",
+        "torus ghost cells",
+        "std::stop_token",
+        "GTest",
+        "RLE",
+        "packed texture"
+      ],
+      "scope": "Life-only"
+    },
+    {
+      "name": "Sandspiel",
+      "category": "Rust WASM falling sand",
+      "canonical_url": "https://github.com/MaxBittker/sandspiel",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "Rust",
+        "wasm-pack",
+        "wasm-bindgen",
+        "WebGL",
+        "cells raw pointer",
+        "tick"
+      ],
+      "scope": "not full CA"
+    },
+    {
+      "name": "GPU.js",
+      "category": "GPU transpiler",
+      "canonical_url": "https://github.com/gpujs/gpu.js",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "version": "2.24.1 observed",
+      "key_features": [
+        "JS->WebGL",
+        "WebGPU",
+        "CPU fallback"
+      ],
+      "caveat": "no deterministic CA contract"
+    },
+    {
+      "name": "bryanoliveira/cellular-automata",
+      "category": "C++ CUDA Life",
+      "canonical_url": "https://github.com/bryanoliveira/cellular-automata",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "CUDA",
+        "OpenMP",
+        "OpenGL",
+        "double buffer"
+      ],
+      "benchmark": {
+        "status": "PROJECT_REPORTED_NOT_REPRODUCED",
+        "hardware": "Ryzen7 3700X + RTX3080",
+        "notes": "author methodology + measurements; no independent rerun"
+      }
+    },
+    {
+      "name": "GPU-Cellular-Automata",
+      "category": "CUDA CA",
+      "canonical_url": "https://github.com/dcagigas/GPU-Cellular-Automata",
+      "license": "GPL-3.0",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "CUDA",
+        "Game of Life",
+        "Forest Fire",
+        "Cyclic CA (15-state von Neumann)",
+        "WireWorld (4-bit packet coding)",
+        "Look-Up Table",
+        "AN5D temporal blocking",
+        "packet coding"
+      ],
+      "project_reported_claims": [
+        "not independently reproduced"
+      ],
+      "license_caution": "GPL-3.0; copyleft review required before any reuse.",
+      "identity_note": "`bryanoliveira/GPU-Cellular-Automata` and `kyriakosskordilis/GPU-Cellular-Automata` return 404. `bryanoliveira/cellular-automata` is a separate MIT C++/OpenGL/CUDA repository. Canonical CUDA CA repository is `dcagigas/GPU-Cellular-Automata`.",
+      "paper": "Cagigas-Muniz et al., \"Efficient simulation execution of cellular automata on GPU\", Simulation Modelling Practice and Theory 118 (2022), DOI 10.1016/j.simpat.2022.102519"
+    },
+    {
+      "name": "gpca",
+      "category": "CUDA CA filtering",
+      "canonical_url": "https://github.com/izouxv/gpca",
+      "license": "NO_LICENSE_FOUND",
+      "status": "SOURCE_INSPECTED",
+      "scope": "not CA-general"
+    },
+    {
+      "name": "CAGPU",
+      "category": "CUDA Life",
+      "canonical_url": "https://github.com/NikitaIT/CAGPU",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "scope": "Life-only; dormant"
+    },
+    {
+      "name": "GPU-Life",
+      "category": "CUDA Life",
+      "canonical_url": "https://github.com/JedStephens/GPU-Life",
+      "license": "UNKNOWN",
+      "status": "SOURCE_INSPECTED",
+      "scope": "Life-only"
+    },
+    {
+      "name": "OpenCL GPU-Life",
+      "category": "OpenCL Life",
+      "canonical_url": "https://github.com/bfly123/OpenCL_GPU_Life",
+      "license": "NO_LICENSE_FOUND",
+      "status": "SOURCE_INSPECTED"
+    },
+    {
+      "name": "SIMDgameoflife",
+      "category": "CPU bit-packed Life",
+      "canonical_url": "https://github.com/lemire/SIMDgameoflife",
+      "license": "NO_LICENSE_FOUND",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "C",
+        "AVX2",
+        "bit-per-cell"
+      ],
+      "project_reported_claims": [
+        "25x scalar not reproduced"
+      ],
+      "note": "reimplement technique; no copying"
+    },
+    {
+      "name": "johnhw/hashlife",
+      "category": "HashLife reference",
+      "canonical_url": "https://github.com/johnhw/hashlife",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "C",
+        "Python",
+        "tests",
+        "timeit"
+      ]
+    },
+    {
+      "name": "golback",
+      "category": "Rust HashLife",
+      "canonical_url": "https://github.com/favalosdev/golback",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "crates_io_version": "0.3.3 observed"
+    },
+    {
+      "name": "NCAtorch",
+      "category": "Neural CA",
+      "canonical_url": "https://github.com/diegobernardes/ncatorch",
+      "license": "MIT",
+      "status": "SOURCE_INSPECTED",
+      "key_features": [
+        "typed YAML",
+        "pydantic",
+        "registries",
+        "W&B"
+      ],
+      "scope": "NCA not UCA parity"
+    },
+    {
+      "name": "Growing Neural Cellular Automata",
+      "category": "Neural CA",
+      "canonical_url": "https://github.com/distillpub/selforg-2021",
+      "docs": "https://distill.pub/2020/growing-ca/",
+      "license": "CC-BY-4.0 content",
+      "status": "SOURCE_INSPECTED",
+      "scope": "NCA not UCA parity"
+    },
+    {
+      "name": "epiabm",
+      "category": "Epidemiology agent model",
+      "canonical_url": "https://github.com/SABS-R3-Epidemiology/epiabm",
+      "license": "BSD-3-Clause",
+      "status": "SOURCE_INSPECTED",
+      "scope": "adjacent not CA parity"
+    }
+  ],
+  "license_snapshot": {
+    "MIT": [
+      "CAX",
+      "DynamicGrids.jl raw LICENSE",
+      "Lenia",
+      "js-revca",
+      "TesseraGrid",
+      "casim",
+      "CellularAutomata.jl",
+      "Vivarium",
+      "gpu-io",
+      "GOLDE",
+      "Sandspiel",
+      "GPU.js",
+      "bryanoliveira/cellular-automata",
+      "CAGPU",
+      "johnhw/hashlife",
+      "golback",
+      "NCAtorch",
+      "CUDA Life adjacent check"
+    ],
+    "Apache-2.0": [
+      "CellPyLib"
+    ],
+    "GPL-2.0-or-later": [
+      "Golly"
+    ],
+    "GPL-3.0-only": [
+      "Golly Ready"
+    ],
+    "GPL-3.0": [
+      "GPU-Cellular-Automata"
+    ],
+    "AGPL-3.0-only + commercial": [
+      "FLAME GPU 2"
+    ],
+    "CC-BY-4.0": [
+      "Growing NCA content"
+    ],
+    "BSD-3-Clause": [
+      "epiabm"
+    ],
+    "NO_LICENSE_FOUND": [
+      "FlowLenia",
+      "GPU-Life",
+      "HexLife",
+      "Ne0nWinds WebGPU CA",
+      "OpenCL GPU-Life",
+      "SIMDgameoflife",
+      "cazala/automata",
+      "cellarium",
+      "game-of-life-webgl",
+      "gpca",
+      "no-license variants"
+    ],
+    "UNKNOWN": [
+      "UCA itself",
+      "DiffLogic CA",
+      "Golly stable SPDX metadata",
+      "several candidates"
+    ]
+  },
+  "performance_evidence": {
+    "uca_verified": {
+      "host": "Linux x86_64",
+      "python": "3.14.4",
+      "numpy": "2.5.5",
+      "no_gpu": true,
+      "warmups": 3,
+      "metric": "timed mean step",
+      "command": "python/.venv/bin/python scripts/bench.py",
+      "source": "docs/PERFORMANCE.md",
+      "rows": [
+        {
+          "model": "game_of_life",
+          "size": "120x80",
+          "cells": 9600,
+          "mode": "synchronous",
+          "ms_step": 0.65,
+          "steps_sec": 1533,
+          "mcells_sec": 14.7,
+          "p95_ms": 0.59,
+          "population": 753
+        },
+        {
+          "model": "game_of_life",
+          "size": "400x300",
+          "cells": 120000,
+          "mode": "synchronous",
+          "ms_step": 1.81,
+          "steps_sec": 553,
+          "mcells_sec": 66.4,
+          "p95_ms": 2.63,
+          "population": 13689
+        },
+        {
+          "model": "game_of_life",
+          "size": "1000x1000",
+          "cells": 1000000,
+          "mode": "synchronous",
+          "ms_step": 25.5,
+          "steps_sec": 39,
+          "mcells_sec": 39.2,
+          "p95_ms": 31.9,
+          "population": 179186
+        },
+        {
+          "model": "game_of_life",
+          "size": "120x80",
+          "cells": 9600,
+          "mode": "sequential",
+          "ms_step": 194,
+          "steps_sec": 5.1,
+          "mcells_sec": 0.05,
+          "p95_ms": 417,
+          "population": 3701
+        },
+        {
+          "model": "brian_s_brain",
+          "size": "400x300",
+          "cells": 120000,
+          "mode": "synchronous",
+          "ms_step": 4.11,
+          "steps_sec": 243,
+          "mcells_sec": 29.2,
+          "p95_ms": 5.46,
+          "population": 6877
+        },
+        {
+          "model": "forest_fire",
+          "size": "400x300",
+          "cells": 120000,
+          "mode": "synchronous",
+          "ms_step": 392,
+          "steps_sec": 2.5,
+          "mcells_sec": 0.31,
+          "p95_ms": 661,
+          "population": 32619
+        },
+        {
+          "model": "rock_paper_scissors",
+          "size": "400x300",
+          "cells": 120000,
+          "mode": "synchronous",
+          "ms_step": 2.12,
+          "steps_sec": 472,
+          "mcells_sec": 56.6,
+          "p95_ms": 2.73,
+          "population": 120000
+        },
+        {
+          "model": "cyclic_ca",
+          "size": "200x200",
+          "cells": 40000,
+          "mode": "synchronous",
+          "ms_step": 2.92,
+          "steps_sec": 342,
+          "mcells_sec": 13.7,
+          "p95_ms": 3.91,
+          "population": 40000
+        },
+        {
+          "model": "lenia",
+          "size": "100x100",
+          "cells": 10000,
+          "mode": "synchronous",
+          "ms_step": 10.6,
+          "steps_sec": 94,
+          "mcells_sec": 0.94,
+          "p95_ms": 13.0,
+          "population": 1790
+        },
+        {
+          "model": "rule110",
+          "size": "1x40000",
+          "cells": 40000,
+          "mode": "synchronous",
+          "ms_step": 0.27,
+          "steps_sec": 3765,
+          "mcells_sec": 151,
+          "p95_ms": 0.37,
+          "population": 22586
+        }
+      ]
+    },
+    "external_project_reported_not_reproduced": [
+      "CAX up to 2000x speedup",
+      "GPU-Cellular-Automata packet-coding speedups",
+      "GOLDE HashLife results",
+      "Golly massive-generation claims",
+      "bryanoliveira GPU results",
+      "SIMDgameoflife bit-packed results",
+      "GPU.js performance",
+      "Vivarium performance"
+    ]
+  }
+}

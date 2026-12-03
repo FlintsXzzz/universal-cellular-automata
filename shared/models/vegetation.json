@@ -1,0 +1,18 @@
+{
+  "id": "vegetation",
+  "name": "Vegetation Dynamics",
+  "category": "scientific",
+  "description": "Stochastic vegetation model: empty ground is colonised with probability growth; vegetation dies with probability mortality and spreads to neighbours with probability spread. Simplified educational model of patch dynamics.",
+  "reference": "Tilman, D. (1994). Competition and biodiversity in spatially structured habitats. Ecology 75(1), 2-16 (patch-occupancy abstraction).",
+  "dimensions": 2,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "vegetation", "growth": 0.02, "mortality": 0.005, "spread": 0.05 },
+  "initialization": { "type": "random", "density": 0.2 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": { "seed": 99 }
+}

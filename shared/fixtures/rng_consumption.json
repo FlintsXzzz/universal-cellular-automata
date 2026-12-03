@@ -1,0 +1,149 @@
+{
+  "note": "Each case constructs a simulation with initialize=false, then either initialises with 'init' or steps once, then reads the next 'draws' PRNG values. The expected values are computed by advancing the reference PRNG by the number of draws docs/SEMANTICS.md specifies, so this fixture pins draw *consumption*, not just sequence equality.",
+  "cases": [
+    {
+      "name": "init_random_states_density_1",
+      "model": "cyclic",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": {
+        "type": "random_states"
+      },
+      "draws": 6,
+      "expect": [
+        0.6552443818654865,
+        0.9198780113365501,
+        0.11704139434732497,
+        0.5299290893599391,
+        0.649166026385501,
+        0.8910649090539664
+      ]
+    },
+    {
+      "name": "init_random_states_density_half",
+      "model": "cyclic",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": {
+        "type": "random_states",
+        "density": 0.5
+      },
+      "draws": 6,
+      "expect": [
+        0.18991977721452713,
+        0.554895979585126,
+        0.4777049401309341,
+        0.5256457440555096,
+        0.18020588834770024,
+        0.2506324702408165
+      ]
+    },
+    {
+      "name": "init_random_density",
+      "model": "game_of_life",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": {
+        "type": "random",
+        "density": 0.25
+      },
+      "draws": 6,
+      "expect": [
+        0.6552443818654865,
+        0.9198780113365501,
+        0.11704139434732497,
+        0.5299290893599391,
+        0.649166026385501,
+        0.8910649090539664
+      ]
+    },
+    {
+      "name": "init_noise",
+      "model": "lenia",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": {
+        "type": "noise",
+        "amplitude": 0.5
+      },
+      "draws": 6,
+      "expect": [
+        0.6552443818654865,
+        0.9198780113365501,
+        0.11704139434732497,
+        0.5299290893599391,
+        0.649166026385501,
+        0.8910649090539664
+      ]
+    },
+    {
+      "name": "step_forest_fire",
+      "model": "forest_fire",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": null,
+      "draws": 6,
+      "expect": [
+        0.18991977721452713,
+        0.554895979585126,
+        0.4777049401309341,
+        0.5256457440555096,
+        0.18020588834770024,
+        0.2506324702408165
+      ]
+    },
+    {
+      "name": "step_vegetation",
+      "model": "vegetation",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": null,
+      "draws": 6,
+      "expect": [
+        0.609712241217494,
+        0.8560285151470453,
+        0.3838182254694402,
+        0.2953835017979145,
+        0.09052085038274527,
+        0.6834610267542303
+      ]
+    },
+    {
+      "name": "step_epidemic",
+      "model": "epidemic_sir",
+      "shape": [
+        8,
+        8
+      ],
+      "seed": 7,
+      "init": null,
+      "draws": 6,
+      "expect": [
+        0.18991977721452713,
+        0.554895979585126,
+        0.4777049401309341,
+        0.5256457440555096,
+        0.18020588834770024,
+        0.2506324702408165
+      ]
+    }
+  ]
+}

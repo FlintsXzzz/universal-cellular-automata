@@ -1,0 +1,18 @@
+{
+  "id": "seeds",
+  "name": "Seeds",
+  "category": "classical",
+  "description": "Every live cell dies and every dead cell with exactly 2 live neighbours is born. Explosive, non-surviving dynamics.",
+  "reference": "B2/S, LifeWiki 'Seeds'.",
+  "dimensions": 2,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "dead",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "life", "birth": [2], "survival": [] },
+  "initialization": { "type": "random", "density": 0.1 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

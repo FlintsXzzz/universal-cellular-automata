@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uca.local/schemas/model.schema.json",
+  "title": "UCA Model Specification",
+  "type": "object",
+  "required": ["id", "name", "dimensions", "states", "neighborhood", "boundary", "update", "rule"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "category": {
+      "type": "string",
+      "enum": ["classical", "elementary", "complex", "continuous", "scientific", "custom"]
+    },
+    "description": { "type": "string", "maxLength": 2000 },
+    "reference": { "type": "string", "maxLength": 500 },
+    "dimensions": { "type": "integer", "enum": [1, 2, 3] },
+    "states": { "type": "integer", "minimum": 2, "maximum": 65536 },
+    "dtype": { "type": "string", "enum": ["int32", "float32"], "default": "int32" },
+    "neighborhood": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "type": "string", "enum": ["moore", "von_neumann", "custom"] },
+        "radius": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "offsets": {
+          "type": "array",
+          "items": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "maxItems": 3 },
+          "maxItems": 4096
+        }
+      }
+    },
+    "boundary": {
+      "type": "string",
+      "enum": ["periodic", "dead", "reflective", "clamp"]
+    },
+    "background": { "type": "number", "default": 0 },
+    "update": {
+      "type": "string",
+      "enum": ["synchronous", "sequential", "random"]
+    },
+    "rule": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "type": "string" } }
+    },
+    "initialization": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "type": "string" } }
+    },
+    "parameters": { "type": "object" },
+    "defaultSize": {
+      "type": "object",
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "depth": { "type": "integer", "minimum": 1 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "rule": { "properties": { "type": { "const": "life" } } } } },
+      "then": { "properties": { "states": { "const": 2 } } }
+    },
+    {
+      "if": { "properties": { "rule": { "properties": { "type": { "const": "elementary" } } } } },
+      "then": { "properties": { "dimensions": { "const": 1 }, "states": { "const": 2 } } }
+    },
+    {
+      "if": { "properties": { "rule": { "properties": { "type": { "const": "generations" } } } } },
+      "then": { "properties": { "states": { "minimum": 3 } } }
+    }
+  ]
+}

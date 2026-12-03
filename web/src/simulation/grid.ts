@@ -1,0 +1,349 @@
+import type { BoundaryType, Dtype, Frame } from "./types";
+
+export const MAX_CELLS = 1 << 24;
+export const MAX_STATES = 65536;
+export const MAX_OFFSETS = 4096;
+
+export class SpecError extends Error {
+  readonly code: string;
+  readonly message: string;
+  readonly path: string;
+
+  constructor(code: string, message: string, path: string = "") {
+    super(`${code}: ${message}` + (path ? ` (at ${path})` : ""));
+    this.name = "SpecError";
+    this.code = code;
+    this.message = message;
+    this.path = path;
+  }
+
+  asDict(): { code: string; message: string; path: string } {
+    return { code: this.code, message: this.message, path: this.path };
+  }
+}
+
+function lexCompare(a: number[], b: number[]): number {
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) {
+    if (a[i] < b[i]) return -1;
+    if (a[i] > b[i]) return 1;
+  }
+  if (a.length < b.length) return -1;
+  if (a.length > b.length) return 1;
+  return 0;
+}
+
+export function expandOffsets(
+  dimensions: number,
+  ntype: string,
+  radius: number = 1,
+  offsets: number[][] | undefined = undefined,
+): number[][] {
+  if (dimensions !== 1 && dimensions !== 2 && dimensions !== 3) {
+    throw new SpecError(
+      "bad_dimensions",
+      `dimensions must be 1, 2 or 3, got ${dimensions}`,
+      "dimensions",
+    );
+  }
+  if (ntype === "custom") {
+    if (offsets === undefined || offsets.length === 0) {
+      throw new SpecError(
+        "bad_neighborhood",
+        "custom neighborhood requires offsets",
+        "neighborhood.offsets",
+      );
+    }
+    const out: number[][] = [];
+    for (const o of offsets) {
+      const t = (o ?? []).map((v) => int(v));
+      if (t.length !== dimensions) {
+        throw new SpecError(
+          "bad_neighborhood",
+          `offset ${t} has ${t.length} components, expected ${dimensions}`,
+          "neighborhood.offsets",
+        );
+      }
+      if (t.every((v) => v === 0)) {
+        throw new SpecError(
+          "bad_neighborhood",
+          "zero offset is not a neighbor",
+          "neighborhood.offsets",
+        );
+      }
+      out.push(t);
+    }
+    const uniq = new Map<string, number[]>();
+    for (const o of out) {
+      const key = o.join(",");
+      if (!uniq.has(key)) uniq.set(key, o);
+    }
+    const sorted = Array.from(uniq.values()).sort((a, b) => {
+      const c = lexCompare(a, b);
+      return c;
+    });
+    if (sorted.length > MAX_OFFSETS) {
+      throw new SpecError(
+        "too_many_offsets",
+        `${sorted.length} > ${MAX_OFFSETS}`,
+        "neighborhood.offsets",
+      );
+    }
+    return sorted;
+  }
+  if (ntype !== "moore" && ntype !== "von_neumann") {
+    throw new SpecError(
+      "bad_neighborhood",
+      `unknown neighborhood type ${ntype}`,
+      "neighborhood.type",
+    );
+  }
+  if (radius < 1) {
+    throw new SpecError(
+      "bad_neighborhood",
+      "radius must be >= 1",
+      "neighborhood.radius",
+    );
+  }
+  const out: number[][] = [];
+  const ranges = Array.from({ length: dimensions }, () => {
+    const arr: number[] = [];
+    for (let d = -radius; d <= radius; d++) arr.push(d);
+    return arr;
+  });
+  for (const combo of cartesianProduct(ranges)) {
+    const ok =
+      ntype === "moore"
+        ? combo.every((v) => Math.abs(v) <= radius)
+        : combo.reduce((s, v) => s + Math.abs(v), 0) <= radius;
+    if (ok && combo.some((v) => v !== 0)) out.push(combo);
+  }
+  out.sort((a, b) => lexCompare(a, b));
+  if (out.length > MAX_OFFSETS) {
+    throw new SpecError(
+      "too_many_offsets",
+      `${out.length} > ${MAX_OFFSETS}`,
+      "neighborhood",
+    );
+  }
+  return out;
+}
+
+function cartesianProduct(ranges: number[][]): number[][] {
+  const result: number[][] = [[]];
+  for (const range of ranges) {
+    const next: number[][] = [];
+    for (const prefix of result) {
+      for (const v of range) next.push([...prefix, v]);
+    }
+    result.length = 0;
+    result.push(...next);
+  }
+  return result;
+}
+
+function int(v: unknown): number {
+  return typeof v === "number" ? v : Number(v);
+}
+
+export interface GridSpec {
+  shape: number[];
+  boundary: BoundaryType;
+  background: number;
+  offsets: number[][];
+}
+
+export function validateShape(
+  shape: number[],
+  dimensions: number,
+): number[] {
+  if (shape.length !== dimensions) {
+    throw new SpecError(
+      "bad_shape",
+      `shape ${shape} has ${shape.length} axes, model has ${dimensions}`,
+      "shape",
+    );
+  }
+  for (let i = 0; i < shape.length; i++) {
+    const s = shape[i];
+    if (typeof s !== "number" || !Number.isInteger(s) || s < 1) {
+      throw new SpecError(
+        "bad_shape",
+        `axis ${i} size ${s} must be a positive integer`,
+        "shape",
+      );
+    }
+  }
+  let cells = 1;
+  for (const s of shape) cells *= s;
+  if (cells > MAX_CELLS) {
+    throw new SpecError(
+      "too_large",
+      `${cells} cells exceeds limit ${MAX_CELLS}`,
+      "shape",
+    );
+  }
+  return shape.slice();
+}
+
+export function cellCount(shape: number[]): number {
+  let n = 1;
+  for (const s of shape) n *= s;
+  return n;
+}
+
+export function coordAt(shape: number[], i: number): number[] {
+  const dims = shape.length;
+  if (dims === 1) return [i];
+  if (dims === 2) {
+    const w = shape[1];
+    return [Math.floor(i / w), i % w];
+  }
+  const h = shape[1];
+  const w = shape[2];
+  const wh = h * w;
+  const z = Math.floor(i / wh);
+  const y = Math.floor((i % wh) / w);
+  const x = i % w;
+  return [z, y, x];
+}
+
+function flatIndex(shape: number[], coord: number[]): number {
+  const dims = shape.length;
+  if (dims === 1) return coord[0];
+  if (dims === 2) return coord[0] * shape[1] + coord[1];
+  return (coord[0] * shape[1] + coord[1]) * shape[2] + coord[2];
+}
+
+export function neighborValues(
+  grid: Grid,
+  coord: number[],
+  offsets: number[][],
+  boundary: BoundaryType,
+  background: number,
+): number[] {
+  const shape = grid.shape;
+  const dims = shape.length;
+  const out: number[] = [];
+  for (const off of offsets) {
+    const idx: number[] = [];
+    let dead = false;
+    for (let a = 0; a < dims; a++) {
+      const n = shape[a];
+      const resolved = resolveIndex(coord[a] + (off[a] ?? 0), n, boundary);
+      if (resolved === null) {
+        dead = true;
+        break;
+      }
+      idx.push(resolved);
+    }
+    if (dead) {
+      out.push(background);
+      continue;
+    }
+    let v: number;
+    if (dims === 1) {
+      v = grid.data[idx[0]] as number;
+    } else if (dims === 2) {
+      v = grid.data[idx[0] * shape[1] + idx[1]] as number;
+    } else {
+      v = grid.data[(idx[0] * shape[1] + idx[1]) * shape[2] + idx[2]] as number;
+    }
+    out.push(v);
+  }
+  return out;
+}
+
+export function resolveIndex(
+  p: number,
+  n: number,
+  boundary: BoundaryType,
+): number | null {
+  if (boundary === "periodic") {
+    return ((p % n) + n) % n;
+  }
+  if (boundary === "dead") {
+    return p >= 0 && p < n ? p : null;
+  }
+  if (boundary === "reflective") {
+    let q = p;
+    while (q < 0 || q >= n) {
+      if (q < 0) q = -q - 1;
+      else q = 2 * n - q - 1;
+    }
+    return q;
+  }
+  // clamp
+  return p < 0 ? 0 : p > n - 1 ? n - 1 : p;
+}
+
+export class Grid {
+  shape: number[];
+  dtype: Dtype;
+  data: Int32Array | Float32Array;
+  boundary: BoundaryType;
+  background: number;
+
+  constructor(
+    data: Int32Array | Float32Array,
+    shape: number[],
+    dtype: Dtype,
+    boundary: BoundaryType,
+    background: number,
+  ) {
+    this.data = data;
+    this.shape = shape;
+    this.dtype = dtype;
+    this.boundary = boundary;
+    this.background = background;
+  }
+
+  get dims(): number {
+    return this.shape.length;
+  }
+
+  get cellCount(): number {
+    return cellCount(this.shape);
+  }
+
+  get(coord: number[]): number {
+    const i = flatIndex(this.shape, coord);
+    return this.data[i] as number;
+  }
+
+  set(coord: number[], v: number): void {
+    const i = flatIndex(this.shape, coord);
+    this.data[i] = v;
+  }
+
+  clone(): Grid {
+    const data =
+      this.dtype === "float32"
+        ? new Float32Array(this.data as Float32Array)
+        : new Int32Array(this.data as Int32Array);
+    return new Grid(data, this.shape.slice(), this.dtype, this.boundary, this.background);
+  }
+
+  fill(v: number): void {
+    const d = this.data;
+    for (let i = 0; i < d.length; i++) d[i] = v;
+  }
+
+  toFrame(): Frame {
+    const out: number[] = new Array<number>(this.data.length);
+    for (let i = 0; i < this.data.length; i++) {
+      out[i] = this.data[i] as number;
+    }
+    return { shape: this.shape.slice(), dtype: this.dtype, data: out };
+  }
+
+  static fromFrame(frame: Frame): Grid {
+    const n = frame.data.length;
+    const data =
+      frame.dtype === "float32"
+        ? new Float32Array(n)
+        : new Int32Array(n);
+    for (let i = 0; i < n; i++) data[i] = frame.data[i];
+    return new Grid(data, frame.shape.slice(), frame.dtype, "dead", 0);
+  }
+}

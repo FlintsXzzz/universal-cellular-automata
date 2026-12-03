@@ -1,0 +1,18 @@
+{
+  "id": "majority",
+  "name": "Majority Rule",
+  "category": "complex",
+  "description": "Each cell adopts the strict majority state of its neighbours; without a strict majority it holds. Coarsens into domains.",
+  "reference": "Galam, S. (2008). Sociophysics: A review of Galam models. International Journal of Modern Physics C 19(3), 409-440.",
+  "dimensions": 2,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "majority" },
+  "initialization": { "type": "random", "density": 0.5 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

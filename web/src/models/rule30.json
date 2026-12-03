@@ -1,0 +1,18 @@
+{
+  "id": "rule30",
+  "name": "Elementary Rule 30",
+  "category": "elementary",
+  "description": "One-dimensional binary automaton; from a single seed it generates the canonical chaotic triangle used in Wolfram's randomness studies.",
+  "reference": "Wolfram, S. (1983). Statistical mechanics of cellular automata. Reviews of Modern Physics 55(3), 601-644.",
+  "dimensions": 1,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "custom", "offsets": [[-1], [1]] },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "elementary", "code": 30 },
+  "initialization": { "type": "centered", "value": 1, "width": 1 },
+  "defaultSize": { "width": 201 },
+  "parameters": {}
+}

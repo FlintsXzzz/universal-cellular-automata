@@ -1,0 +1,18 @@
+{
+  "id": "rock_paper_scissors",
+  "name": "Spatial Rock-Paper-Scissors",
+  "category": "scientific",
+  "description": "Three-species cyclic competition: each species converts cells of the species it beats when it has enough such neighbours. Maintains biodiversity through spatial structure.",
+  "reference": "Reichenbach, T., Mobilia, M., Frey, E. (2007). Mobility promotes and jeopardizes biodiversity in rock-paper-scissors games. Nature 448, 1046-1049.",
+  "dimensions": 2,
+  "states": 3,
+  "dtype": "int32",
+  "neighborhood": { "type": "von_neumann", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "cyclic", "threshold": 1 },
+  "initialization": { "type": "random_states", "density": 1 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

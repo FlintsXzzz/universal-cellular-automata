@@ -1,0 +1,327 @@
+import gameOfLifeJson from "../models/game_of_life.json";
+import highlifeJson from "../models/highlife.json";
+import seedsJson from "../models/seeds.json";
+import dayAndNightJson from "../models/day_and_night.json";
+import briansBrainJson from "../models/brians_brain.json";
+import starWarsJson from "../models/star_wars.json";
+import immigrationJson from "../models/immigration.json";
+import rule30Json from "../models/rule30.json";
+import rule90Json from "../models/rule90.json";
+import rule110Json from "../models/rule110.json";
+import rule184Json from "../models/rule184.json";
+import cyclicJson from "../models/cyclic.json";
+import forestFireJson from "../models/forest_fire.json";
+import majorityJson from "../models/majority.json";
+import excitableMediaJson from "../models/excitable_media.json";
+import totalisticDemoJson from "../models/totalistic_demo.json";
+import epidemicSirJson from "../models/epidemic_sir.json";
+import rockPaperScissorsJson from "../models/rock_paper_scissors.json";
+import vegetationJson from "../models/vegetation.json";
+import leniaJson from "../models/lenia.json";
+import type {
+  BoundaryType,
+  Dtype,
+  Dimensions,
+  InitializationSpec,
+  ModelSpec,
+  NeighborhoodSpec,
+  RuleSpec,
+  UpdateMode,
+} from "./types";
+import { SpecError, expandOffsets, validateShape } from "./grid";
+
+export const ALLOWED_BOUNDARY: readonly string[] = [
+  "periodic",
+  "dead",
+  "reflective",
+  "clamp",
+];
+export const ALLOWED_UPDATE: readonly string[] = [
+  "synchronous",
+  "sequential",
+  "random",
+];
+export const ALLOWED_DTYPE: readonly string[] = ["int32", "float32"];
+
+export const KNOWN_RULE_TYPES: readonly string[] = [
+  "life",
+  "generations",
+  "elementary",
+  "totalistic",
+  "cyclic",
+  "majority",
+  "immigration",
+  "stochastic_fire",
+  "excitable",
+  "epidemic",
+  "vegetation",
+  "continuous",
+  "expression",
+];
+
+function requireField(
+  obj: Record<string, unknown>,
+  key: string,
+  path: string,
+): unknown {
+  if (!(key in obj)) {
+    throw new SpecError(
+      "missing_field",
+      `required field '${key}' is missing`,
+      path || key,
+    );
+  }
+  return obj[key];
+}
+
+function requireNonEmptyString(
+  obj: Record<string, unknown>,
+  key: string,
+  path: string,
+): string {
+  const v = requireField(obj, key, path);
+  if (typeof v !== "string" || v.length === 0) {
+    throw new SpecError("bad_model", `${key} must be a non-empty string`, path);
+  }
+  return v;
+}
+
+function requireIntInRange(
+  obj: Record<string, unknown>,
+  key: string,
+  min: number,
+  max: number,
+): number {
+  const v = requireField(obj, key, key);
+  if (typeof v !== "number" || !Number.isInteger(v) || v < min || v > max) {
+    throw new SpecError(
+      "bad_model",
+      `${key} must be an int in ${min}..${max}, got ${String(v)}`,
+      key,
+    );
+  }
+  return v;
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+export function validateModel(raw: unknown): ModelSpec {
+  if (!isPlainObject(raw)) {
+    throw new SpecError("bad_model", "model must be a JSON object", "");
+  }
+  const model: Record<string, unknown> = { ...raw };
+
+  const id = requireNonEmptyString(model, "id", "id");
+  const name = requireNonEmptyString(model, "name", "name");
+
+  const dimsRaw = requireField(model, "dimensions", "dimensions");
+  if (
+    typeof dimsRaw !== "number" ||
+    !Number.isInteger(dimsRaw) ||
+    (dimsRaw !== 1 && dimsRaw !== 2 && dimsRaw !== 3)
+  ) {
+    throw new SpecError(
+      "bad_model",
+      `dimensions must be 1, 2 or 3, got ${String(dimsRaw)}`,
+      "dimensions",
+    );
+  }
+  const dimensions = dimsRaw as Dimensions;
+
+  const states = requireIntInRange(model, "states", 2, 65536);
+
+  const dtypeRaw = model.dtype === undefined ? "int32" : model.dtype;
+  if (
+    typeof dtypeRaw !== "string" ||
+    !(ALLOWED_DTYPE as readonly string[]).includes(dtypeRaw)
+  ) {
+    throw new SpecError(
+      "bad_model",
+      `dtype must be one of ${[...ALLOWED_DTYPE].sort().join(", ")}`,
+      "dtype",
+    );
+  }
+  const dtype: Dtype = dtypeRaw as Dtype;
+
+  const nbhRaw = requireField(model, "neighborhood", "neighborhood");
+  if (!isPlainObject(nbhRaw)) {
+    throw new SpecError(
+      "bad_model",
+      "neighborhood must be an object with a type",
+      "neighborhood",
+    );
+  }
+  const nbh: Record<string, unknown> = nbhRaw;
+  if (typeof nbh.type !== "string") {
+    throw new SpecError(
+      "bad_model",
+      "neighborhood must be an object with a type",
+      "neighborhood",
+    );
+  }
+  const offsets = expandOffsets(
+    dimensions,
+    nbh.type,
+    nbh.radius === undefined ? 1 : Number(nbh.radius),
+    nbh.offsets === undefined ? undefined : (nbh.offsets as number[][]),
+  );
+
+  const boundaryRaw = requireField(model, "boundary", "boundary");
+  if (
+    typeof boundaryRaw !== "string" ||
+    !(ALLOWED_BOUNDARY as readonly string[]).includes(boundaryRaw)
+  ) {
+    throw new SpecError(
+      "unknown_boundary",
+      `boundary must be one of ${[...ALLOWED_BOUNDARY].sort().join(", ")}`,
+      "boundary",
+    );
+  }
+  const boundary = boundaryRaw as BoundaryType;
+
+  const updateRaw = requireField(model, "update", "update");
+  if (
+    typeof updateRaw !== "string" ||
+    !(ALLOWED_UPDATE as readonly string[]).includes(updateRaw)
+  ) {
+    throw new SpecError(
+      "unknown_update",
+      `update must be one of ${[...ALLOWED_UPDATE].sort().join(", ")}`,
+      "update",
+    );
+  }
+  const update = updateRaw as UpdateMode;
+
+  const ruleRaw = requireField(model, "rule", "rule");
+  if (!isPlainObject(ruleRaw)) {
+    throw new SpecError("bad_model", "rule must be an object with a type", "rule");
+  }
+  const rule: Record<string, unknown> = ruleRaw;
+  const ruleType = rule.type;
+  if (
+    typeof ruleType !== "string" ||
+    !(KNOWN_RULE_TYPES as readonly string[]).includes(ruleType)
+  ) {
+    throw new SpecError(
+      "unknown_rule_type",
+      `unknown rule type ${String(ruleType)}; expected one of ${[
+        ...KNOWN_RULE_TYPES,
+      ].sort().join(", ")}`,
+      "rule.type",
+    );
+  }
+
+  const spec: ModelSpec = {
+    id,
+    name,
+    dimensions,
+    states,
+    dtype,
+    neighborhood: {
+      type: nbh.type as NeighborhoodSpec["type"],
+      radius: nbh.radius as number | undefined,
+      offsets: nbh.offsets as number[][] | undefined,
+    },
+    boundary,
+    background: 0,
+    update,
+    rule: rule as unknown as RuleSpec,
+  };
+
+  if (ruleType === "life" && states !== 2) {
+    throw new SpecError("bad_model", "life rule requires states == 2", "states");
+  }
+  if (ruleType === "elementary") {
+    if (dimensions !== 1 || states !== 2) {
+      throw new SpecError(
+        "bad_model",
+        "elementary rule requires dimensions == 1 and states == 2",
+        "rule",
+      );
+    }
+    if (offsets.length !== 2) {
+      throw new SpecError(
+        "bad_model",
+        "elementary rule requires 2 offsets",
+        "neighborhood",
+      );
+    }
+  }
+  if (ruleType === "generations" && states < 3) {
+    throw new SpecError(
+      "bad_model",
+      "generations rule requires states >= 3",
+      "states",
+    );
+  }
+
+  const bgRaw = model.background === undefined ? 0 : model.background;
+  if (typeof bgRaw !== "number") {
+    throw new SpecError("bad_model", "background must be a number", "background");
+  }
+  spec.background = bgRaw;
+
+  if (model.parameters !== undefined) {
+    if (!isPlainObject(model.parameters)) {
+      throw new SpecError("bad_model", "parameters must be an object", "parameters");
+    }
+    spec.parameters = model.parameters as Record<string, number>;
+  }
+
+  const ds = model.defaultSize;
+  if (isPlainObject(ds) && Object.keys(ds).length > 0) {
+    const shapeKeys: string[] =
+      dimensions === 1
+        ? ["width"]
+        : dimensions === 2
+          ? ["height", "width"]
+          : ["depth", "height", "width"];
+    const shape: number[] = [];
+    for (const k of shapeKeys) {
+      if (k in ds) shape.push(Number(ds[k]));
+    }
+    if (shape.length > 0) {
+      spec.defaultSize = {
+        width: Number(ds.width),
+        height: Number(ds.height),
+        depth: Number(ds.depth),
+      };
+      validateShape(shape, dimensions);
+    }
+  }
+
+  spec._offsets = offsets;
+
+  if (isPlainObject(model.initialization)) {
+    spec.initialization = model.initialization as unknown as InitializationSpec;
+  }
+
+  return spec;
+}
+
+export function loadLibrary(): Record<string, ModelSpec> {
+  const lib: Record<string, ModelSpec> = {};
+  lib["game_of_life"] = validateModel(gameOfLifeJson);
+  lib["highlife"] = validateModel(highlifeJson);
+  lib["seeds"] = validateModel(seedsJson);
+  lib["day_and_night"] = validateModel(dayAndNightJson);
+  lib["brians_brain"] = validateModel(briansBrainJson);
+  lib["star_wars"] = validateModel(starWarsJson);
+  lib["immigration"] = validateModel(immigrationJson);
+  lib["rule30"] = validateModel(rule30Json);
+  lib["rule90"] = validateModel(rule90Json);
+  lib["rule110"] = validateModel(rule110Json);
+  lib["rule184"] = validateModel(rule184Json);
+  lib["cyclic"] = validateModel(cyclicJson);
+  lib["forest_fire"] = validateModel(forestFireJson);
+  lib["majority"] = validateModel(majorityJson);
+  lib["excitable_media"] = validateModel(excitableMediaJson);
+  lib["totalistic_demo"] = validateModel(totalisticDemoJson);
+  lib["epidemic_sir"] = validateModel(epidemicSirJson);
+  lib["rock_paper_scissors"] = validateModel(rockPaperScissorsJson);
+  lib["vegetation"] = validateModel(vegetationJson);
+  lib["lenia"] = validateModel(leniaJson);
+  return lib;
+}

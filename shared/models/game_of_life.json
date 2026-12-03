@@ -1,0 +1,18 @@
+{
+  "id": "game_of_life",
+  "name": "Conway's Game of Life",
+  "category": "classical",
+  "description": "The canonical 2-state outer-totalistic automaton. A dead cell with exactly 3 live neighbours is born; a live cell with 2 or 3 live neighbours survives.",
+  "reference": "Gardner, M. (1970). Mathematical Games: The fantastic combinations of John Conway's new solitaire game 'life'. Scientific American 223(4), 120-123.",
+  "dimensions": 2,
+  "states": 2,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "dead",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "life", "birth": [3], "survival": [2, 3] },
+  "initialization": { "type": "random", "density": 0.3 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

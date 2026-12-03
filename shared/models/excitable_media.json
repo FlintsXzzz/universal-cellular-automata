@@ -1,0 +1,18 @@
+{
+  "id": "excitable_media",
+  "name": "Excitable Media",
+  "category": "complex",
+  "description": "Four-state excitable system with a refractory tail; supports rotating spiral waves when triggered by a broken wavefront.",
+  "reference": "Greenberg, J.M. & Hastings, S.P. (1978). Spatial patterns for discrete models of diffusion in excitable media. SIAM Journal on Applied Mathematics 34(3), 515-523.",
+  "dimensions": 2,
+  "states": 4,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "periodic",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "excitable", "threshold": 2 },
+  "initialization": { "type": "random", "density": 0.02 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

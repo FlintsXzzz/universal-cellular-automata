@@ -1,0 +1,2256 @@
+{
+  "version": "1.0",
+  "scope": "Tested configurations in shared/parity/cases.json. Each row is a concrete case, not a claim about untested combinations of the same dimensions; coverage limits are enumerated in PARITY_GAP_ANALYSIS.md.",
+  "status_vocabulary": [
+    "EXACT",
+    "TOLERANCE",
+    "MODE_SPECIFIC",
+    "DIVERGENT",
+    "UNTESTED",
+    "UNSUPPORTED"
+  ],
+  "environment": {
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "python": "3.14.4",
+    "numpy": "2.5.5",
+    "node": "v24.21.0",
+    "vitest": "2.1.9",
+    "engines": {
+      "python": "uca_engine in-process",
+      "typescript": "vite-node web/scripts/parity_run.ts",
+      "reference": "scripts/reference_impl.py (unrounded frames)"
+    }
+  },
+  "summary": {
+    "cases": 115,
+    "counts": {
+      "EXACT": 106,
+      "TOLERANCE": 9
+    },
+    "by_rule": {
+      "continuous": 9,
+      "cyclic": 14,
+      "elementary": 6,
+      "epidemic": 6,
+      "excitable": 1,
+      "expression": 14,
+      "generations": 2,
+      "immigration": 5,
+      "life": 22,
+      "majority": 9,
+      "stochastic_fire": 10,
+      "totalistic": 11,
+      "vegetation": 6
+    },
+    "by_dimension": {
+      "1": 7,
+      "2": 104,
+      "3": 4
+    },
+    "by_update_mode": {
+      "random": 18,
+      "sequential": 18,
+      "synchronous": 79
+    },
+    "by_dtype": {
+      "float32": 9,
+      "int32": 106
+    },
+    "by_boundary": {
+      "clamp": 8,
+      "dead": 57,
+      "periodic": 42,
+      "reflective": 8
+    }
+  },
+  "known_limitations": [
+    "expression cases have no independent reference implementation; they verify Python<->TypeScript agreement only",
+    "sequential and random modes are compared within the same mode, as required by docs/SEMANTICS.md",
+    "float32 comparison tolerance is 1e-6; integer comparison is exact"
+  ],
+  "rows": [
+    {
+      "id": "core-game_of_life",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-game_of_life]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-game_of_life]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-highlife",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-highlife]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-highlife]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-seeds",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-seeds]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-seeds]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-day_and_night",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-day_and_night]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-day_and_night]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-brians_brain",
+      "rule": "generations",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-brians_brain]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-brians_brain]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-star_wars",
+      "rule": "generations",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-star_wars]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-star_wars]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-immigration",
+      "rule": "immigration",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-immigration]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-immigration]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-rule30",
+      "rule": "elementary",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        33
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-rule30]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-rule30]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-rule90",
+      "rule": "elementary",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        33
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-rule90]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-rule90]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-rule110",
+      "rule": "elementary",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        33
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-rule110]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-rule110]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-rule184",
+      "rule": "elementary",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        33
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-rule184]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-rule184]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-cyclic",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-cyclic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-cyclic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-forest_fire",
+      "rule": "stochastic_fire",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-forest_fire]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-forest_fire]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-majority",
+      "rule": "majority",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-majority]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-majority]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-excitable_media",
+      "rule": "excitable",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-excitable_media]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-excitable_media]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-totalistic_demo",
+      "rule": "totalistic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-totalistic_demo]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-totalistic_demo]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-epidemic_sir",
+      "rule": "epidemic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-epidemic_sir]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-epidemic_sir]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-rock_paper_scissors",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-rock_paper_scissors]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-rock_paper_scissors]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-vegetation",
+      "rule": "vegetation",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-vegetation]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-vegetation]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "core-lenia",
+      "rule": "continuous",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "float32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[core-lenia]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [core-lenia]",
+      "evidence": "three-way agreement over 5 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "boundary-game_of_life-periodic",
+      "rule": "life",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-game_of_life-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-game_of_life-periodic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-game_of_life-dead",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-game_of_life-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-game_of_life-dead]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-game_of_life-reflective",
+      "rule": "life",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-game_of_life-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-game_of_life-reflective]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-game_of_life-clamp",
+      "rule": "life",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-game_of_life-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-game_of_life-clamp]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-totalistic_demo-periodic",
+      "rule": "totalistic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-totalistic_demo-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-totalistic_demo-periodic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-totalistic_demo-dead",
+      "rule": "totalistic",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-totalistic_demo-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-totalistic_demo-dead]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-totalistic_demo-reflective",
+      "rule": "totalistic",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-totalistic_demo-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-totalistic_demo-reflective]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-totalistic_demo-clamp",
+      "rule": "totalistic",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-totalistic_demo-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-totalistic_demo-clamp]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-cyclic-periodic",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-cyclic-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-cyclic-periodic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-cyclic-dead",
+      "rule": "cyclic",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-cyclic-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-cyclic-dead]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-cyclic-reflective",
+      "rule": "cyclic",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-cyclic-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-cyclic-reflective]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-cyclic-clamp",
+      "rule": "cyclic",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-cyclic-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-cyclic-clamp]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-majority-periodic",
+      "rule": "majority",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-majority-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-majority-periodic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-majority-dead",
+      "rule": "majority",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-majority-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-majority-dead]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-majority-reflective",
+      "rule": "majority",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-majority-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-majority-reflective]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-majority-clamp",
+      "rule": "majority",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-majority-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-majority-clamp]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-forest_fire-periodic",
+      "rule": "stochastic_fire",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-forest_fire-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-forest_fire-periodic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-forest_fire-dead",
+      "rule": "stochastic_fire",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-forest_fire-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-forest_fire-dead]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-forest_fire-reflective",
+      "rule": "stochastic_fire",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-forest_fire-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-forest_fire-reflective]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-forest_fire-clamp",
+      "rule": "stochastic_fire",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-forest_fire-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-forest_fire-clamp]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-immigration-periodic",
+      "rule": "immigration",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-immigration-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-immigration-periodic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-immigration-dead",
+      "rule": "immigration",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-immigration-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-immigration-dead]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-immigration-reflective",
+      "rule": "immigration",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-immigration-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-immigration-reflective]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-immigration-clamp",
+      "rule": "immigration",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-immigration-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-immigration-clamp]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "boundary-lenia-periodic",
+      "rule": "continuous",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "float32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-lenia-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-lenia-periodic]",
+      "evidence": "three-way agreement over 5 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "boundary-lenia-dead",
+      "rule": "continuous",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "float32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-lenia-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-lenia-dead]",
+      "evidence": "three-way agreement over 5 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "boundary-lenia-reflective",
+      "rule": "continuous",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "float32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-lenia-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-lenia-reflective]",
+      "evidence": "three-way agreement over 5 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "boundary-lenia-clamp",
+      "rule": "continuous",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "float32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[boundary-lenia-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [boundary-lenia-clamp]",
+      "evidence": "three-way agreement over 5 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "update-game_of_life-dead-sequential",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-game_of_life-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-game_of_life-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-game_of_life-dead-random",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-game_of_life-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-game_of_life-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-game_of_life-periodic-sequential",
+      "rule": "life",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-game_of_life-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-game_of_life-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-game_of_life-periodic-random",
+      "rule": "life",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-game_of_life-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-game_of_life-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-totalistic_demo-dead-sequential",
+      "rule": "totalistic",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-totalistic_demo-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-totalistic_demo-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-totalistic_demo-dead-random",
+      "rule": "totalistic",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-totalistic_demo-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-totalistic_demo-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-totalistic_demo-periodic-sequential",
+      "rule": "totalistic",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-totalistic_demo-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-totalistic_demo-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-totalistic_demo-periodic-random",
+      "rule": "totalistic",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-totalistic_demo-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-totalistic_demo-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-cyclic-dead-sequential",
+      "rule": "cyclic",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-cyclic-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-cyclic-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-cyclic-dead-random",
+      "rule": "cyclic",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-cyclic-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-cyclic-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-cyclic-periodic-sequential",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-cyclic-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-cyclic-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-cyclic-periodic-random",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-cyclic-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-cyclic-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-majority-dead-sequential",
+      "rule": "majority",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-majority-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-majority-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-majority-dead-random",
+      "rule": "majority",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-majority-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-majority-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-majority-periodic-sequential",
+      "rule": "majority",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-majority-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-majority-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-majority-periodic-random",
+      "rule": "majority",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-majority-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-majority-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-epidemic_sir-dead-sequential",
+      "rule": "epidemic",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-epidemic_sir-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-epidemic_sir-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-epidemic_sir-dead-random",
+      "rule": "epidemic",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-epidemic_sir-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-epidemic_sir-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-epidemic_sir-periodic-sequential",
+      "rule": "epidemic",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-epidemic_sir-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-epidemic_sir-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-epidemic_sir-periodic-random",
+      "rule": "epidemic",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-epidemic_sir-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-epidemic_sir-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-vegetation-dead-sequential",
+      "rule": "vegetation",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-vegetation-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-vegetation-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-vegetation-dead-random",
+      "rule": "vegetation",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-vegetation-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-vegetation-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-vegetation-periodic-sequential",
+      "rule": "vegetation",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-vegetation-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-vegetation-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-vegetation-periodic-random",
+      "rule": "vegetation",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-vegetation-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-vegetation-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-forest_fire-dead-sequential",
+      "rule": "stochastic_fire",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-forest_fire-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-forest_fire-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-forest_fire-dead-random",
+      "rule": "stochastic_fire",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-forest_fire-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-forest_fire-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-forest_fire-periodic-sequential",
+      "rule": "stochastic_fire",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-forest_fire-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-forest_fire-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-forest_fire-periodic-random",
+      "rule": "stochastic_fire",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-forest_fire-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-forest_fire-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-rock_paper_scissors-dead-sequential",
+      "rule": "cyclic",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-rock_paper_scissors-dead-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-rock_paper_scissors-dead-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-rock_paper_scissors-dead-random",
+      "rule": "cyclic",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-rock_paper_scissors-dead-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-rock_paper_scissors-dead-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-rock_paper_scissors-periodic-sequential",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-rock_paper_scissors-periodic-sequential]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-rock_paper_scissors-periodic-sequential]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "update-rock_paper_scissors-periodic-random",
+      "rule": "cyclic",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[update-rock_paper_scissors-periodic-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [update-rock_paper_scissors-periodic-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "dim-1d-rule30",
+      "rule": "elementary",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        33
+      ],
+      "dtype": "int32",
+      "generations": 6,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dim-1d-rule30]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dim-1d-rule30]",
+      "evidence": "three-way byte-exact agreement over 6 generations"
+    },
+    {
+      "id": "dim-1d-vonneumann",
+      "rule": "elementary",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        33
+      ],
+      "dtype": "int32",
+      "generations": 6,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dim-1d-vonneumann]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dim-1d-vonneumann]",
+      "evidence": "three-way byte-exact agreement over 6 generations"
+    },
+    {
+      "id": "dim-2d-gol",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 6,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dim-2d-gol]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dim-2d-gol]",
+      "evidence": "three-way byte-exact agreement over 6 generations"
+    },
+    {
+      "id": "dim-3d-gol",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        4,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dim-3d-gol]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dim-3d-gol]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "dim-3d-totalistic",
+      "rule": "totalistic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        3,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dim-3d-totalistic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dim-3d-totalistic]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "dim-3d-custom-face",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        4,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dim-3d-custom-face]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dim-3d-custom-face]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "dtype-float-lenia-dead",
+      "rule": "continuous",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "float32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dtype-float-lenia-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dtype-float-lenia-dead]",
+      "evidence": "three-way agreement over 4 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "dtype-float-lenia-periodic",
+      "rule": "continuous",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "float32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dtype-float-lenia-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dtype-float-lenia-periodic]",
+      "evidence": "three-way agreement over 4 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "dtype-float-lenia-clamp",
+      "rule": "continuous",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "float32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dtype-float-lenia-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dtype-float-lenia-clamp]",
+      "evidence": "three-way agreement over 4 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "dtype-float-lenia-reflective",
+      "rule": "continuous",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        10,
+        10
+      ],
+      "dtype": "float32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 1e-06,
+      "status": "TOLERANCE",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[dtype-float-lenia-reflective]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [dtype-float-lenia-reflective]",
+      "evidence": "three-way agreement over 4 generations within max|delta| <= 1e-06"
+    },
+    {
+      "id": "edge-shape-1",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        1
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-shape-1]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-shape-1]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-shape-1x1",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        1,
+        1
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-shape-1x1]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-shape-1x1]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-shape-1x5",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        1,
+        5
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-shape-1x5]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-shape-1x5]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-shape-5x1",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        5,
+        1
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-shape-5x1]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-shape-5x1]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-shape-2x2",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        2,
+        2
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-shape-2x2]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-shape-2x2]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-radius2",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        6,
+        6
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-radius2]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-radius2]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-background-dead",
+      "rule": "life",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-background-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-background-dead]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "edge-background-totalistic",
+      "rule": "totalistic",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[edge-background-totalistic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [edge-background-totalistic]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "expr-n",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-n]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-n]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-t",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-t]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-t]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-g",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-g]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-g]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-coords",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-coords]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-coords]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-z",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        3,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-z]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-z]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-constants",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-constants]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-constants]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-and-or-not",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-and-or-not]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-and-or-not]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-divzero",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-divzero]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-divzero]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-seq",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        6,
+        6
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-seq]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-seq]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-rand",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        6,
+        6
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-rand]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-rand]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-periodic",
+      "rule": "expression",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-periodic]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-r-sync",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        6,
+        6
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-r-sync]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-r-sync]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-r-seq",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        6,
+        6
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-r-seq]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-r-seq]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "expr-r-random",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        6,
+        6
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "python_vs_typescript",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[expr-r-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [expr-r-random]",
+      "evidence": "Python and TypeScript agree over 4 generations; no independent reference implementation for this rule"
+    },
+    {
+      "id": "prng-forest_fire",
+      "rule": "stochastic_fire",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 6,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[prng-forest_fire]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [prng-forest_fire]",
+      "evidence": "three-way byte-exact agreement over 6 generations"
+    },
+    {
+      "id": "prng-epidemic_sir",
+      "rule": "epidemic",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 6,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[prng-epidemic_sir]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [prng-epidemic_sir]",
+      "evidence": "three-way byte-exact agreement over 6 generations"
+    },
+    {
+      "id": "prng-vegetation",
+      "rule": "vegetation",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 6,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[prng-vegetation]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference frames [prng-vegetation]",
+      "evidence": "three-way byte-exact agreement over 6 generations"
+    }
+  ]
+}

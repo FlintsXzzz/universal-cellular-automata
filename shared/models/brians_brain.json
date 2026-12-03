@@ -1,0 +1,18 @@
+{
+  "id": "brians_brain",
+  "name": "Brian's Brain",
+  "category": "classical",
+  "description": "Three-state excitable automaton: dead, firing, refractory. A dead cell fires with exactly 2 firing neighbours; a firing cell becomes refractory; refractory returns to dead.",
+  "reference": "Brian Silverman, as described in Wuensche, A. (1992). 'The Ghost in the Machine'. B2/S with 3 states (Generations notation).",
+  "dimensions": 2,
+  "states": 3,
+  "dtype": "int32",
+  "neighborhood": { "type": "moore", "radius": 1 },
+  "boundary": "dead",
+  "background": 0,
+  "update": "synchronous",
+  "rule": { "type": "generations", "birth": [2], "survival": [] },
+  "initialization": { "type": "random", "density": 0.1 },
+  "defaultSize": { "width": 120, "height": 80 },
+  "parameters": {}
+}

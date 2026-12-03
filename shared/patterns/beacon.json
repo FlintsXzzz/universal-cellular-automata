@@ -1,0 +1,14 @@
+{
+  "name": "beacon",
+  "width": 4,
+  "height": 4,
+  "note": "Beacon: two 2x2 blocks that touch only diagonally. The touching corners die each generation, giving a period-2 oscillator with populations 6 and 8. Reference: Conway's Life, standard oscillator catalogue.",
+  "cells": [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [3, 2],
+    [2, 3],
+    [3, 3]
+  ]
+}
