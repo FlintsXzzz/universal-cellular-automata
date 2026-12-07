@@ -13,7 +13,6 @@ from .core import Simulation, SpecError
 from .core.spec import load_model_file, load_library
 from .experiments.export import to_csv, to_json
 from .experiments.runner import run_experiment
-from .visualization.export import save_gif, save_png
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _PATTERNS_DIR = _REPO_ROOT / "shared" / "patterns"
@@ -38,13 +37,15 @@ def _build_parser() -> argparse.ArgumentParser:
     p_list.set_defaults(func=_cmd_list)
     p_run = sub.add_parser("run", help="run a model and print generation stats")
     p_run.add_argument("model")
-    p_run.add_argument("--shape", default=None, help="grid size as WxH, e.g. 40x30")
-    p_run.add_argument("--steps", type=int, default=10)
+    p_run.add_argument(
+        "--shape", type=_parse_shape, default=None, help="grid size as WxH, e.g. 40x30"
+    )
+    p_run.add_argument("--steps", type=_nonnegative_int, default=10)
     p_run.add_argument("--seed", type=int, default=0)
     p_run.add_argument(
         "--init", choices=["random", "empty", "centered"], default="random"
     )
-    p_run.add_argument("--density", type=float, default=0.3)
+    p_run.add_argument("--density", type=_unit_float, default=0.3)
     p_run.add_argument("--stats-every", type=int, default=1)
     p_run.add_argument("--csv", default=None)
     p_run.add_argument("--gif", default=None)
@@ -66,20 +67,55 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _parse_shape(text: str | None) -> tuple[int, ...] | None:
-    """Parse a CLI shape string into a Simulation shape tuple."""
-    if text is None:
-        return None
-    parts = [p for p in str(text).replace(",", "x").lower().split("x") if p.strip()]
-    vals = [int(float(p)) for p in parts]
-    if len(vals) == 1:
-        return (vals[0], vals[0])
-    if len(vals) == 2:
-        # CLI "WxH" -> Simulation shape is (height, width)
-        return (vals[1], vals[0])
-    if len(vals) == 3:
-        return (vals[2], vals[1], vals[0])
-    raise ValueError(f"unsupported shape {text!r}")
+def _parse_shape(text: str) -> tuple[int, int]:
+    """Parse a strict ``WxH`` shape into Simulation order ``(height, width)``."""
+    parts = str(text).lower().split("x")
+    if len(parts) != 2 or not all(p.strip().isdigit() for p in parts):
+        raise argparse.ArgumentTypeError(
+            f"invalid shape {text!r}: expected WxH with positive integers, e.g. 40x30"
+        )
+    width, height = (int(p) for p in parts)
+    if width < 1 or height < 1:
+        raise argparse.ArgumentTypeError(
+            f"invalid shape {text!r}: width and height must be positive"
+        )
+    return (height, width)
+
+
+def _nonnegative_int(text: str) -> int:
+    """argparse type for integer options that may not be negative."""
+    try:
+        value = int(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"expected an integer, got {text!r}") from exc
+    if value < 0:
+        raise argparse.ArgumentTypeError(f"must be >= 0, got {value}")
+    return value
+
+
+def _unit_float(text: str) -> float:
+    """argparse type for probabilities in the closed interval [0, 1]."""
+    try:
+        value = float(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"expected a number, got {text!r}") from exc
+    if not 0.0 <= value <= 1.0:
+        raise argparse.ArgumentTypeError(f"must be between 0 and 1, got {value}")
+    return value
+
+
+def _load_viz_exports():
+    """Import the optional matplotlib-backed exporters only when rendering."""
+    try:
+        from .visualization.export import save_gif, save_png
+    except ImportError as exc:  # pragma: no cover - depends on the [viz] extra
+        raise SpecError(
+            "missing_viz",
+            "rendering requires matplotlib; install the [viz] extra "
+            "(e.g. pip install -e '.[viz]')",
+            "matplotlib",
+        ) from exc
+    return save_gif, save_png
 
 
 def _cmd_list(args) -> int:
@@ -107,8 +143,7 @@ def _cmd_list(args) -> int:
 
 def _cmd_run(args) -> int:
     """Run a model and print a generation statistics table."""
-    shape = _parse_shape(args.shape)
-    sim = Simulation(args.model, shape=shape, seed=args.seed)
+    sim = Simulation(args.model, shape=args.shape, seed=args.seed)
     if args.init == "empty":
         init_cfg = {"type": "empty"}
     elif args.init == "centered":
@@ -125,6 +160,9 @@ def _cmd_run(args) -> int:
         init_cfg = None
     sim.initialize(init_cfg)
 
+    save_gif = save_png = None
+    if args.gif or args.png:
+        save_gif, save_png = _load_viz_exports()
     if args.gif:
         save_gif(args.gif, sim, steps=args.steps, fps=10)
 
@@ -246,13 +284,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return int(args.func(args))
     except SpecError as exc:
-        print(f"error[{exc.code}]: {exc.message}")
+        print(f"error[{exc.code}]: {exc.message}", file=sys.stderr)
         return 1
     except OSError as exc:
-        print(f"error[bad_path]: {exc}")
+        print(f"error[bad_path]: {exc}", file=sys.stderr)
         return 1
     except Exception as exc:  # pragma: no cover - defensive catch-all
-        print(f"error[internal]: {exc}")
+        print(f"error[internal]: {exc}", file=sys.stderr)
         return 2
 
 

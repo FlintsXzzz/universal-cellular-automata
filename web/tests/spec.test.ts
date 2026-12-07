@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { validateModel, loadLibrary } from "../src/simulation/spec";
 import { Simulation } from "../src/simulation/simulation";
-import { SpecError } from "../src/simulation/grid";
+import { SpecError, expandOffsets } from "../src/simulation/grid";
 import { Grid } from "../src/simulation/grid";
+import { buildRule } from "../src/simulation/rules";
 import type { ModelSpec } from "../src/simulation/types";
 
 function base(): ModelSpec {
@@ -99,5 +100,119 @@ describe("Model validation (docs/SEMANTICS.md section 9)", () => {
     expect(frame.data).toEqual([0, 0, 0, 0, 0, 5]);
     const g2 = Grid.fromFrame(frame);
     expect(g2.get([1, 2])).toBe(5);
+  });
+});
+
+function codeOf(m: unknown): string {
+  try {
+    validateModel(m as ModelSpec);
+  } catch (e) {
+    return (e as SpecError).code;
+  }
+  throw new Error("expected validation to fail");
+}
+
+describe("strict JSON integer checks (contract parity with Python)", () => {
+  it("rejects non-integer dimensions/states/radius/offset components/defaultSize", () => {
+    expect(codeOf({ ...base(), dimensions: 1.5 })).toBe("bad_model");
+    expect(codeOf({ ...base(), dimensions: true })).toBe("bad_model");
+    expect(codeOf({ ...base(), dimensions: "2" })).toBe("bad_model");
+    expect(codeOf({ ...base(), states: 2.5 })).toBe("bad_model");
+    expect(codeOf({ ...base(), states: true })).toBe("bad_model");
+    expect(codeOf({ ...base(), states: "3" })).toBe("bad_model");
+    expect(codeOf({ ...base(), neighborhood: { type: "moore", radius: 1.5 } })).toBe("bad_neighborhood");
+    expect(codeOf({ ...base(), neighborhood: { type: "moore", radius: true } })).toBe("bad_neighborhood");
+    expect(codeOf({ ...base(), neighborhood: { type: "moore", radius: "1" } })).toBe("bad_neighborhood");
+    expect(codeOf({ ...base(), neighborhood: { type: "custom", offsets: [[1.5, 0]] } })).toBe("bad_neighborhood");
+    expect(codeOf({ ...base(), neighborhood: { type: "custom", offsets: [[true, 0]] } })).toBe("bad_neighborhood");
+    expect(codeOf({ ...base(), neighborhood: { type: "custom", offsets: [["1", 0]] } })).toBe("bad_neighborhood");
+    expect(codeOf({ ...base(), defaultSize: { width: 1.5, height: 2 } })).toBe("bad_default_size");
+    expect(codeOf({ ...base(), defaultSize: { width: true, height: 2 } })).toBe("bad_default_size");
+    expect(codeOf({ ...base(), defaultSize: { width: "10", height: 2 } })).toBe("bad_default_size");
+    expect(codeOf({ ...base(), defaultSize: "abc" })).toBe("bad_default_size");
+  });
+
+  it("expandOffsets rejects non-integer radius/offsets when called directly", () => {
+    expect(() => expandOffsets(2, "moore", 1.5)).toThrow(SpecError);
+    expect(() => expandOffsets(2, "moore", true as unknown as number)).toThrow(SpecError);
+    expect(() => expandOffsets(2, "custom", 1, [[1.5, 0]])).toThrow(SpecError);
+  });
+
+  it("rejects non-integral/non-finite backgrounds for int32 and allows fractions for float32", () => {
+    expect(codeOf({ ...base(), background: 0.5 })).toBe("bad_background");
+    expect(codeOf({ ...base(), background: Infinity })).toBe("bad_model");
+    expect(codeOf({ ...base(), background: NaN })).toBe("bad_model");
+    expect(codeOf({ ...base(), background: "0" })).toBe("bad_model");
+    const lenia = loadLibrary()["lenia"] as ModelSpec;
+    expect(() => validateModel({ ...lenia, background: 0.25 })).not.toThrow();
+  });
+
+  it("preserves optional category/description metadata", () => {
+    const m = validateModel({ ...base(), category: "test", description: "desc" });
+    expect(m.category).toBe("test");
+    expect(m.description).toBe("desc");
+  });
+});
+
+describe("per-rule validation at load time (contract parity with Python)", () => {
+  const elementary1d = {
+    dimensions: 1,
+    states: 2,
+    neighborhood: { type: "custom" as const, offsets: [[-1], [1]] },
+  };
+
+  it("elementary code must be an int in 0..255 and offsets exactly [-1, +1]", () => {
+    for (const code of [256, -1, 1.5, "30"]) {
+      expect(
+        codeOf({ ...base(), ...elementary1d, rule: { type: "elementary", code } }),
+      ).toBe("bad_rule");
+    }
+    expect(
+      codeOf({
+        ...base(),
+        dimensions: 1,
+        states: 2,
+        neighborhood: { type: "custom", offsets: [[-2], [1]] },
+        rule: { type: "elementary", code: 30 },
+      }),
+    ).toBe("bad_neighborhood");
+  });
+
+  it("state-count constraints for rule families", () => {
+    for (const type of ["immigration", "epidemic", "stochastic_fire"] as const) {
+      expect(codeOf({ ...base(), states: 2, rule: { type } })).toBe("bad_model");
+    }
+    expect(codeOf({ ...base(), states: 3, rule: { type: "vegetation" } })).toBe("bad_model");
+    expect(codeOf({ ...base(), states: 2, rule: { type: "excitable" } })).toBe("bad_model");
+    expect(codeOf({ ...base(), states: 2, rule: { type: "generations" } })).toBe("bad_model");
+  });
+
+  it("cyclic threshold, continuous sigma/dtype/update and discrete dtype", () => {
+    expect(codeOf({ ...base(), rule: { type: "cyclic", threshold: 0 } })).toBe("bad_rule");
+    expect(codeOf({ ...base(), rule: { type: "cyclic", threshold: 1.5 } })).toBe("bad_rule");
+    const lenia = loadLibrary()["lenia"] as ModelSpec;
+    expect(codeOf({ ...lenia, rule: { type: "continuous", sigma: 0 } })).toBe("bad_rule");
+    expect(codeOf({ ...lenia, rule: { type: "continuous", sigma: -1 } })).toBe("bad_rule");
+    expect(codeOf({ ...lenia, dtype: "int32" })).toBe("bad_model");
+    expect(codeOf({ ...lenia, update: "sequential" })).toBe("bad_model");
+    expect(codeOf({ ...base(), dtype: "float32" })).toBe("bad_model");
+  });
+
+  it("totalistic table has exactly the required length and expressions must parse", () => {
+    const m = { ...base(), states: 3, neighborhood: { type: "moore" as const, radius: 1 } };
+    // 8 offsets * (3 - 1) + 1 = 17 entries; include_center adds 2 more.
+    expect(codeOf({ ...m, rule: { type: "totalistic", table: [0, 1] } })).toBe("bad_rule");
+    expect(codeOf({ ...m, rule: { type: "totalistic", table: new Array<number>(18).fill(0) } })).toBe("bad_rule");
+    expect(
+      codeOf({ ...m, rule: { type: "totalistic", include_center: true, table: new Array<number>(17).fill(0) } }),
+    ).toBe("bad_rule");
+    expect(codeOf({ ...base(), rule: { type: "expression", source: "if(1," } })).toBe("bad_expression");
+    expect(codeOf({ ...base(), rule: { type: "expression", source: "" } })).toBe("bad_rule");
+  });
+
+  it("buildRule performs constructor checks even when called directly", () => {
+    expect(() => buildRule({ type: "elementary", code: 256 }, 2, [[-1], [1]])).toThrow(SpecError);
+    expect(() => buildRule({ type: "cyclic", threshold: 0 }, 3, [[-1], [1]])).toThrow(SpecError);
+    expect(() => buildRule({ type: "totalistic", table: [0, 1] }, 3, [[-1], [1]])).toThrow(SpecError);
   });
 });

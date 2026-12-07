@@ -15,7 +15,7 @@ first, and both engines are written against it, not against each other.**
         +-------------------+-------------------+
         |                                       |
    Python engine                          TypeScript engine
-   (NumPy, vectorised)                    (typed arrays, scalar+vector)
+   (NumPy, vectorised)                    (typed arrays, scalar)
         |                                       |
         +----------------> shared/fixtures <----+
                                 ^

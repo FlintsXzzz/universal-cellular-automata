@@ -9,6 +9,9 @@ export class Mulberry32 {
   private a: number;
 
   constructor(seed: number) {
+    if (!Number.isInteger(seed)) {
+      throw new TypeError("seed must be an int");
+    }
     this.a = seed | 0;
   }
 
@@ -18,6 +21,17 @@ export class Mulberry32 {
     let t = Math.imul(a ^ (a >>> 15), 1 | a);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return (t ^ (t >>> 14)) >>> 0;
+  }
+
+  getState(): number {
+    return this.a >>> 0;
+  }
+
+  setState(value: number): void {
+    if (!Number.isFinite(value) || !Number.isInteger(value)) {
+      throw new TypeError("rng state must be an integer");
+    }
+    this.a = value | 0;
   }
 
   random(): number {

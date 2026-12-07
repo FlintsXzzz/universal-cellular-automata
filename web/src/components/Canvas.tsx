@@ -85,6 +85,9 @@ export function Canvas({ sim, viewport, mode, gridlines, onSize }: CanvasProps) 
   return (
     <canvas
       ref={canvasRef}
+      tabIndex={0}
+      role="img"
+      aria-label="Cellular automaton grid"
       {...viewport.bind}
       style={{
         display: "block",

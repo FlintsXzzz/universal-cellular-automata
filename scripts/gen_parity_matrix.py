@@ -6,6 +6,11 @@ per tested configuration. Statuses are restricted to the vocabulary defined in
 
 Usage:
     python scripts/gen_parity_matrix.py [--out docs/research/PARITY_MATRIX.json]
+    python scripts/gen_parity_matrix.py --check
+
+``--check`` re-runs the three oracles and compares the derived evidence with
+the committed matrix. Machine-specific environment metadata is ignored so the
+gate detects row/status drift, not host version changes.
 """
 
 from __future__ import annotations
@@ -84,6 +89,7 @@ def main(argv: list[str]) -> int:
     out_path = OUT
     if "--out" in argv:
         out_path = Path(argv[argv.index("--out") + 1])
+    check = "--check" in argv
     cases = json.loads(CASES.read_text())["cases"]
     python = parity_check.run_python(cases, None)
     reference = parity_check.run_reference(cases, None)
@@ -165,8 +171,29 @@ def main(argv: list[str]) -> int:
         ],
         "rows": matrix_rows,
     }
-    out_path.write_text(json.dumps(payload, indent=2) + "\n")
-    print(f"wrote {len(matrix_rows)} rows to {out_path}  counts={dict(counts)}")
+    if check:
+        if not out_path.exists():
+            print(f"parity matrix missing: {out_path}", file=sys.stderr)
+            return 1
+        current = json.loads(out_path.read_text())
+        # Environment metadata records the host that produced the matrix; it
+        # is not evidence and may legitimately differ on another machine.
+        derived = {k: v for k, v in payload.items() if k != "environment"}
+        committed = {k: v for k, v in current.items() if k != "environment"}
+        if derived != committed:
+            stale = [k for k in derived if derived[k] != committed.get(k)]
+            print(
+                f"parity matrix is stale ({', '.join(stale)}); regenerate with "
+                "python scripts/gen_parity_matrix.py",
+                file=sys.stderr,
+            )
+            return 1
+        print(
+            f"parity matrix up to date: {len(matrix_rows)} rows  counts={dict(counts)}"
+        )
+    else:
+        out_path.write_text(json.dumps(payload, indent=2) + "\n")
+        print(f"wrote {len(matrix_rows)} rows to {out_path}  counts={dict(counts)}")
     return 0 if set(counts) <= {"EXACT", "TOLERANCE", "UNSUPPORTED"} else 1
 
 

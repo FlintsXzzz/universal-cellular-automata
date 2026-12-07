@@ -7,6 +7,10 @@ whatever the seeded random fill evolved into, included so the numbers are tracea
 
 No GPU path exists. Nothing here is estimated or extrapolated.
 
+These numbers are Python/NumPy only. The TypeScript engine has no benchmark
+harness in the tree and its `stepSync` is scalar per-cell, so its throughput is
+**unmeasured**; do not extrapolate the table below to the web studio.
+
 | case | cells | mean ms/step | p95 ms | steps/s | Mcells/s | population |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | life/120×80 | 9,600 | 0.65 | 0.59 | 1,533 | 14.7 | 753 |

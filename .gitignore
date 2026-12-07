@@ -25,5 +25,8 @@ web/node_modules/
 .DS_Store
 *.tsbuildinfo
 
+# Windows alternate-data-stream sidecars
+*:Zone.Identifier
+
 # Parity/fixture scratch
 /tmp/

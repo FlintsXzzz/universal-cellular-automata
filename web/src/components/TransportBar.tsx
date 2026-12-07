@@ -37,10 +37,19 @@ export function TransportBar({ controls }: TransportBarProps) {
   return (
     <div className="transport">
       <div className="control-row" style={{ gap: 8 }}>
-        <button className={playing ? "accent" : ""} onClick={togglePlay} title="Play / pause (space)">
+        <button
+          className={playing ? "accent" : ""}
+          onClick={togglePlay}
+          title="Play / pause (space)"
+          aria-label={playing ? "Pause" : "Play"}
+        >
           {playing ? "❚❚" : "▶"}
         </button>
-        <button onClick={() => { controls.setPlaying(false); }} title="Stop">
+        <button
+          onClick={() => { controls.setPlaying(false); }}
+          title="Stop"
+          aria-label="Stop"
+        >
           ⏹
         </button>
         <button onClick={() => step(1)} title="Step forward (s)">
@@ -63,8 +72,9 @@ export function TransportBar({ controls }: TransportBarProps) {
           Randomize
         </button>
         <div className="field">
-          <label>speed</label>
+          <label htmlFor="speed-range">speed</label>
           <input
+            id="speed-range"
             type="range"
             min="0"
             max="120"

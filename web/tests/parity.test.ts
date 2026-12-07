@@ -71,9 +71,9 @@ function maxDelta(a: number[], b: number[]): number {
 describe("cross-engine parity (reference-backed cases)", () => {
   it("fixture inventory is stable", () => {
     expect(CASES.length).toBe(190);
-    expect(EXPECTED.cases.length).toBe(187);
+    expect(EXPECTED.cases.length).toBe(185);
     expect(EXPECTED.unsupported.length).toBe(0);
-    expect(OUT_OF_CONTRACT.size).toBe(3);
+    expect(OUT_OF_CONTRACT.size).toBe(5);
     expect(EXPECTED.cases.filter((c) => c.draws !== undefined).length).toBe(18);
   });
 

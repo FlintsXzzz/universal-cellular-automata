@@ -61,3 +61,56 @@ def test_pattern_initialization_places_cells():
     sim.initialize({"type": "pattern", "name": "glider", "x": 2, "y": 2})
     assert int(sim.grid.sum()) == 5
     assert sim.grid[2, 3] == 1  # glider's top-left cell offset
+
+
+def test_empty_initialization_fills_background():
+    from uca_engine.core.spec import load_library
+
+    model = dict(load_library()["game_of_life"])
+    model["background"] = 1
+    sim = Simulation(model, shape=(4, 4), seed=0, initialize=False)
+    sim.initialize({"type": "empty"})
+    assert np.all(sim.grid == 1)
+
+
+def test_from_array_rejects_states_out_of_range_or_non_integral():
+    from uca_engine.core.grid import SpecError
+
+    sim = Simulation("game_of_life", shape=(2, 2), initialize=False)
+    for data in ([0, 1, 2, 0], [0.5, 1, 0, 0], [0, -1, 0, 0]):
+        with pytest.raises(SpecError) as ei:
+            sim.initialize({"type": "from_array", "data": data})
+        assert ei.value.code == "bad_state"
+        assert ei.value.path == "initialization.data"
+
+
+def test_from_dict_rejects_bad_states_and_generation():
+    from uca_engine.core.grid import SpecError
+
+    payload = Simulation("game_of_life", shape=(2, 2), seed=1).to_dict()
+    bad = dict(payload, data=[0, 2, 0, 1])
+    with pytest.raises(SpecError) as ei:
+        Simulation.from_dict(bad)
+    assert ei.value.code == "bad_state"
+    assert ei.value.path == "data"
+
+    bad = dict(payload, generation="1")
+    with pytest.raises(SpecError) as ei:
+        Simulation.from_dict(bad)
+    assert ei.value.code == "bad_generation"
+
+
+def test_float32_from_dict_requires_finite_in_range_values():
+    from uca_engine.core.grid import SpecError
+
+    payload = Simulation("lenia", shape=(4, 4), seed=1).to_dict()
+    payload["data"] = [0.0] * 16
+    payload["data"][0] = 1.5  # lenia has 2 states
+    with pytest.raises(SpecError) as ei:
+        Simulation.from_dict(payload)
+    assert ei.value.code == "bad_state"
+
+    payload["data"][0] = float("nan")
+    with pytest.raises(SpecError) as ei:
+        Simulation.from_dict(payload)
+    assert ei.value.code == "bad_state"

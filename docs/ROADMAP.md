@@ -36,7 +36,7 @@ Environment discovery, repo structure, normative semantics document.
 - 13 rule classes, each with `step_sync()` and `cell_value()`.
 - Expression parser and NumPy evaluator.
 - `Simulation` with init/reset/clear/randomize/step/step_back/run/statistics/IO.
-- **Artifact:** a working engine, `201 passed`.
+- **Artifact:** a working engine, `483 passed, 5 skipped`.
 
 ## M4 — Independent reference + fixtures ✅
 
@@ -55,21 +55,21 @@ packaging.
 
 - **Artifact:** a tool a researcher can script against.
 
-## M6 — Web studio 🔄
+## M6 — Web studio ✅
 
 - TypeScript engine: grid, RNG, 13 rules, expression evaluator, spec validation,
   simulation, statistics — gated on replaying every fixture in Vitest.
 - React studio: canvas with zoom/pan/inspect/edit, transport controls, model
   selector, rule editor, statistics dashboard, experiment panel, pattern library,
   visualisation modes, keyboard shortcuts.
-- **Remaining:** UI layer and its integration tests.
+- **Remaining:** component-level integration tests for the React layer (the UI ships; it is not covered by Vitest, which runs in a node environment).
 
 ## M7 — Integration, optimisation, delivery 🔄
 
 - Cross-platform fixture agreement report.
 - Measured performance (no GPU claims; measure before optimising).
 - `README.md`, `CHANGELOG.md`, `DELIVERY_REPORT.md`, user guides.
-- **Milestone verified:** `scripts/verify.sh` green (**Python 201 + web 93**, tsc, vitest, build, fixture reproducibility, CLI validate-all, pattern checks); `docs/DELIVERY_REPORT.md`; performance measured. See `CHANGELOG.md`.
+- **Milestone status (2026-12-07):** Python **483 passed, 5 skipped**, web **307 passed**, tsc clean, Vite build deterministic, fixture regeneration byte-identical, three-way parity green. Counts are current measurements; re-run `scripts/verify.sh` for the full gate. See `docs/DELIVERY_REPORT.md`, `docs/PERFORMANCE.md`, `CHANGELOG.md`.
 
 ## Post-1.0 backlog (not started, listed for honesty)
 

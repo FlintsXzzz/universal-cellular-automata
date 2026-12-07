@@ -56,7 +56,17 @@ export function expandOffsets(
     }
     const out: number[][] = [];
     for (const o of offsets) {
-      const t = (o ?? []).map((v) => int(v));
+      const t: number[] = [];
+      for (const v of (o ?? [])) {
+        if (typeof v !== "number" || !Number.isInteger(v)) {
+          throw new SpecError(
+            "bad_neighborhood",
+            `offset component ${String(v)} must be an integer`,
+            "neighborhood.offsets",
+          );
+        }
+        t.push(v);
+      }
       if (t.length !== dimensions) {
         throw new SpecError(
           "bad_neighborhood",
@@ -98,11 +108,37 @@ export function expandOffsets(
       "neighborhood.type",
     );
   }
+  if (!Number.isInteger(radius)) {
+    throw new SpecError(
+      "bad_neighborhood",
+      `radius must be an integer, got ${radius}`,
+      "neighborhood.radius",
+    );
+  }
   if (radius < 1) {
     throw new SpecError(
       "bad_neighborhood",
       "radius must be >= 1",
       "neighborhood.radius",
+    );
+  }
+  if (radius > 64) {
+    throw new SpecError(
+      "too_many_offsets",
+      `radius ${radius} exceeds the maximum 64`,
+      "neighborhood.radius",
+    );
+  }
+  // Count before enumerating: a large radius must fail fast, not allocate.
+  const predicted =
+    ntype === "moore"
+      ? (2 * radius + 1) ** dimensions - 1
+      : l1BallCount(dimensions, radius) - 1;
+  if (predicted > MAX_OFFSETS) {
+    throw new SpecError(
+      "too_many_offsets",
+      `${predicted} > ${MAX_OFFSETS}`,
+      "neighborhood",
     );
   }
   const out: number[][] = [];
@@ -129,6 +165,22 @@ export function expandOffsets(
   return out;
 }
 
+function l1BallCount(dimensions: number, radius: number): number {
+  let ways = new Array<number>(radius + 1).fill(0);
+  ways[0] = 1;
+  for (let d = 0; d < dimensions; d++) {
+    const nxt = new Array<number>(radius + 1).fill(0);
+    for (let s = 0; s <= radius; s++) {
+      const w = ways[s];
+      if (!w) continue;
+      nxt[s] += w; // x = 0
+      for (let k = 1; k <= radius - s; k++) nxt[s + k] += 2 * w; // x = +/- k
+    }
+    ways = nxt;
+  }
+  return ways.reduce((a, b) => a + b, 0);
+}
+
 function cartesianProduct(ranges: number[][]): number[][] {
   const result: number[][] = [[]];
   for (const range of ranges) {
@@ -140,10 +192,6 @@ function cartesianProduct(ranges: number[][]): number[][] {
     result.push(...next);
   }
   return result;
-}
-
-function int(v: unknown): number {
-  return typeof v === "number" ? v : Number(v);
 }
 
 export interface GridSpec {

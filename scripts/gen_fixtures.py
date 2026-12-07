@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "python"))
 
 import reference_impl as ref  # noqa: E402
+import reference_init  # noqa: E402
 from uca_engine.core.spec import load_library  # noqa: E402
 
 FIXTURES = ROOT / "shared" / "fixtures"
@@ -22,63 +23,19 @@ MODELS = ROOT / "shared" / "models"
 PATTERNS = ROOT / "shared" / "patterns"
 
 
-def initial_from(model: dict, shape: tuple[int, ...], seed: int) -> list:
-    rng = ref.Rng(seed)
-    n = 1
-    for s in shape:
-        n *= s
-    cfg = model.get("initialization") or {"type": "empty"}
-    kind = cfg["type"]
-    states = model["states"]
-    if kind == "empty":
-        return [0] * n
-    if kind == "uniform":
-        return [cfg.get("value", 1)] * n
-    if kind == "random":
-        d = float(cfg.get("density", 0.3))
-        return [1 if rng.random() < d else 0 for _ in range(n)]
-    if kind == "random_states":
-        d = float(cfg.get("density", 1.0))
-        out = []
-        for _ in range(n):
-            v = int(rng.random() * states)
-            v = min(v, states - 1)
-            if d < 1.0 and rng.random() >= d:
-                v = 0
-            out.append(v)
-        return out
-    if kind == "noise":
-        amp = float(cfg.get("amplitude", 0.5))
-        return [round(rng.random() * amp, 6) for _ in range(n)]
-    if kind == "centered":
-        w = int(cfg.get("width", 1))
-        h = int(cfg.get("height", w))
-        val = cfg.get("value", 1)
-        grid = [0] * n
-        if len(shape) == 1:
-            start = (shape[0] - w) // 2
-            for i in range(w):
-                if 0 <= start + i < shape[0]:
-                    grid[start + i] = val
-        else:
-            y0 = (shape[0] - h) // 2
-            x0 = (shape[1] - w) // 2
-            for y in range(h):
-                for x in range(w):
-                    yy, xx = y0 + y, x0 + x
-                    if 0 <= yy < shape[0] and 0 <= xx < shape[1]:
-                        grid[yy * shape[1] + xx] = val
-        return grid
-    if kind == "pattern":
-        pat = json.loads((PATTERNS / f"{cfg['name']}.json").read_text())
-        grid = [0] * n
-        ox, oy = cfg.get("x", 0), cfg.get("y", 0)
-        for cx, cy in pat["cells"]:
-            x, y = ox + cx, oy + cy
-            if 0 <= y < shape[0] and 0 <= x < shape[1]:
-                grid[y * shape[1] + x] = cfg.get("value", 1)
-        return grid
-    raise ValueError(kind)
+def initial_from(
+    model: dict, shape: tuple[int, ...], seed: int, cfg: dict | None = None
+) -> list:
+    """Build an initial grid with the normative oracle and PRNG draw order.
+
+    ``reference_init.initial_grid`` draws ``random_states`` in two full passes
+    (every cell state, then a keep mask when density < 1), matching both
+    engines. Duplicating the logic here previously interleaved the two passes
+    and produced fixtures no engine could replay.
+    """
+    cfg = cfg if cfg is not None else (model.get("initialization") or {"type": "empty"})
+    grid, _draws = reference_init.initial_grid(model, shape, cfg, seed)
+    return grid
 
 
 def pattern_grid(shape, name, ox=0, oy=0, value=1):
@@ -270,6 +227,18 @@ def main() -> None:
                     "data": data,
                 }
             )
+    # Pin the two-pass draw order of random_states with density < 1: all state
+    # draws first, then one full keep-mask pass.
+    mask_cfg = {"type": "random_states", "density": 0.5}
+    init_cases.append(
+        {
+            "model": "cyclic",
+            "shape": [16, 16],
+            "seed": 12345,
+            "init": mask_cfg,
+            "data": initial_from(lib["cyclic"], (16, 16), 12345, mask_cfg),
+        }
+    )
     (FIXTURES / "initialization.json").write_text(
         json.dumps(init_cases, separators=(",", ":"))
     )

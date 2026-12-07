@@ -11,12 +11,15 @@ export type KeyboardBindings = Record<string, (e: KeyboardEvent) => void>;
 function isIgnoredTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
-  return (
+  if (
     tag === "INPUT" ||
     tag === "TEXTAREA" ||
     tag === "SELECT" ||
     target.isContentEditable
-  );
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export function useKeyboard(bindings: KeyboardBindings): void {
@@ -26,6 +29,14 @@ export function useKeyboard(bindings: KeyboardBindings): void {
   const handle = useCallback(
     (e: KeyboardEvent) => {
       if (isIgnoredTarget(e.target)) return;
+      // Let Space/Enter activate a focused button instead of hijacking it.
+      if (
+        e.target instanceof HTMLElement &&
+        e.target.tagName === "BUTTON" &&
+        (e.key === " " || e.key === "Enter")
+      ) {
+        return;
+      }
       const fn = bindingsRef.current[e.key.toLowerCase()];
       if (fn) {
         e.preventDefault();

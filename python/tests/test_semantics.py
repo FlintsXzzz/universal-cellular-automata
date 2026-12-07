@@ -10,8 +10,13 @@ import numpy as np
 import pytest
 
 from uca_engine import Simulation
-from uca_engine.core.grid import expand_offsets
-from uca_engine.core.spec import load_library
+from uca_engine.core.grid import (
+    GridSpec,
+    accumulate_counts,
+    expand_offsets,
+    pad_grid,
+)
+from uca_engine.core.spec import load_library, validate_model
 
 LIB = load_library()
 
@@ -278,3 +283,99 @@ def test_step_back_without_history_raises():
     sim = Simulation("game_of_life", shape=(8, 8), initialize=False)
     with pytest.raises(SpecError):
         sim.step_back()
+
+
+# ------------------------------------------------------------ accumulation dtype
+def test_accumulate_counts_preserves_float_values():
+    """The first view must not be cast through int32 (0.7 * 8 == 5.6)."""
+    from uca_engine.core.grid import SpecError
+
+    spec = GridSpec(
+        shape=(3, 3),
+        boundary="dead",
+        background=0,
+        offsets=tuple(expand_offsets(2, "moore", 1)),
+    )
+    grid = np.full((3, 3), 0.7, dtype=np.float32)
+    padded = pad_grid(grid, spec)
+    acc = accumulate_counts(padded, spec)
+    assert acc.dtype == np.result_type(np.float32, np.int32)
+    assert float(acc[1, 1]) == pytest.approx(5.6)
+    assert float(acc[0, 0]) == pytest.approx(2.1)  # corner has 3 neighbours
+
+    ints = accumulate_counts(pad_grid(grid.astype(np.int32), spec), spec)
+    assert ints.dtype == np.int32
+    assert int(ints[1, 1]) == 0  # truncation would give the same, but dtype matters
+
+    spec_float_bg = GridSpec(
+        shape=(2, 2),
+        boundary="dead",
+        background=0.5,
+        offsets=((-1, 0),),
+    )
+    with pytest.raises(SpecError) as ei:
+        pad_grid(np.zeros((2, 2), dtype=np.int32), spec_float_bg)
+    assert ei.value.code == "bad_background"
+
+
+# ------------------------------------------------------------------- totalistic
+def _totalistic_model(table, **overrides):
+    m = dict(LIB["totalistic_demo"])
+    m["rule"] = dict(m["rule"], table=table, **overrides)
+    return m
+
+
+def test_totalistic_table_length_is_checked_at_validation_and_construction():
+    from uca_engine.core.grid import SpecError
+    from uca_engine.rules import TotalisticRule
+
+    valid = list(LIB["totalistic_demo"]["rule"]["table"])
+    assert len(valid) == 17  # 8 offsets * (3 states - 1) + 1
+    for bad in (valid[:-1], valid + [0]):
+        with pytest.raises(SpecError) as ei:
+            validate_model(_totalistic_model(bad))
+        assert ei.value.code == "bad_rule"
+        with pytest.raises(SpecError):
+            TotalisticRule({"table": bad}, 3)
+    validate_model(_totalistic_model(valid))
+
+
+def _cellwise_from_snapshot(sim):
+    """Evaluate cell_value for every cell against one shared padded snapshot."""
+    from uca_engine.core.grid import shifted_slices
+
+    grid = sim.grid
+    padded = pad_grid(grid, sim.spec)
+    pads = sim.spec.pad_width()
+    out = np.zeros(sim.shape, dtype=sim.dtype)
+    for coord in np.ndindex(*sim.shape):
+        nbrs = [
+            int(shifted_slices(padded, off, pads, sim.shape)[coord])
+            for off in sim.spec.offsets
+        ]
+        out[coord] = sim.rule.cell_value(
+            int(grid[coord]),
+            nbrs,
+            {"generation": sim.generation, "rng": sim.rng},
+        )
+    return out
+
+
+def test_totalistic_sync_and_cell_paths_share_one_table():
+    from uca_engine.rules import build_rule
+
+    m = _totalistic_model(list(LIB["totalistic_demo"]["rule"]["table"]))
+    sim = Simulation(m, shape=(5, 5), seed=3, initialize=False)
+    sim.initialize({"type": "random_states"})
+    rule = build_rule(validate_model(m)["rule"], 3, offsets=sim.spec.offsets)
+    assert isinstance(rule.table, np.ndarray)
+    assert np.array_equal(sim._step_sync(), _cellwise_from_snapshot(sim))
+
+
+def test_totalistic_include_center_extends_expected_length():
+    table = [0] * (8 * 2 + 1 + 2)
+    model = _totalistic_model(table, include_center=True)
+    validate_model(model)
+    sim = Simulation(model, shape=(4, 4), seed=2, initialize=False)
+    sim.initialize({"type": "random_states"})
+    assert np.array_equal(sim._step_sync(), _cellwise_from_snapshot(sim))

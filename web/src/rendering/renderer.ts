@@ -40,7 +40,7 @@ export function renderGrid(
   opts: PaintOptions,
 ): void {
   const { rows, cols } = sliceDims(grid);
-  const scale = Math.max(1, Math.floor(dpr));
+  const scale = Math.max(1, dpr);
   const sx = transform.scale * scale;
   const ox = transform.offsetX * scale;
   const oy = transform.offsetY * scale;

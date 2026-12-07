@@ -14,25 +14,41 @@ the build host.
 | Node | v24.21.0 | `node --version` |
 | npm | 11.19.0 | `npm --version` |
 | numpy | >= 1.26 (installed as dependency) | `python/.venv` |
-| matplotlib | >= 3.8 (optional, `viz` extra) | `python/.venv` |
+| matplotlib | >= 3.8 (optional, `viz` and `dev` extras) | `python/.venv` |
+| pytest | >= 7 (`dev` extra) | `python/.venv` |
 
 See `docs/TECH_STACK.md` for the full rationale behind each choice.
 
 ## Python engine
 
+Create `python/.venv` with uv (the uv-created venv has **no** `pip` inside), then
+install from `python/`, where `pyproject.toml` lives:
+
+```bash
+uv venv python/.venv
+cd python
+uv pip install --python .venv/bin/python -e '.[dev]'
+```
+
+Or use a standard pip venv:
+
 ```bash
 cd python
 python3 -m venv .venv
-.venv/bin/pip install -e '.[viz]'
+.venv/bin/pip install -e '.[dev]'
 ```
 
-The `.[viz]` extra pulls in matplotlib, which the PNG/GIF exporters need. The core
-engine (simulation, CLI, tests, experiments, CSV/JSON export) works without it.
+All remaining commands in this section assume you are in `python/`.
 
-Verify the console script and the library:
+The `dev` extra pulls in pytest and matplotlib (which the PNG/GIF exporters need);
+`viz` is the matplotlib-only extra. The core engine (simulation, CLI, experiments,
+CSV/JSON export) works without either.
+
+Verify the CLI and the library. Run the module from `python/` (the `uca` console
+script exists only after an editable install):
 
 ```bash
-.venv/bin/uca list
+.venv/bin/python -m uca_engine.cli list
 ```
 
 Expected: a table of 20 library models (`game_of_life`, `rule110`, `forest_fire`, …)
@@ -41,42 +57,41 @@ with columns `id category dim states rule`.
 Run a model:
 
 ```bash
-.venv/bin/uca run game_of_life --shape 60x40 --steps 40
-.venv/bin/uca run rule110 --steps 80
-.venv/bin/uca run forest_fire --steps 100 --seed 3 --gif fire.gif --csv fire.csv
+.venv/bin/python -m uca_engine.cli run game_of_life --shape 60x40 --steps 40
+.venv/bin/python -m uca_engine.cli run rule110 --steps 80
+.venv/bin/python -m uca_engine.cli run forest_fire --steps 100 --seed 3 --gif fire.gif --csv fire.csv
 ```
+
+`--shape` is strictly `WxH` with positive integers; `--steps` must be `>= 0` and
+`--density` must be in `[0, 1]`. Usage errors exit 1 with a message on stderr.
 
 Validate a model file:
 
 ```bash
-.venv/bin/uca validate ../shared/models/lenia.json
+.venv/bin/python -m uca_engine.cli validate ../shared/models/lenia.json
 ```
 
 Expected: `OK lenia`.
 
 ### If matplotlib is missing
 
-Commands that render (`--png`, `--gif`, `save_png`, `save_gif`) import matplotlib at
-call time and fail with an `ImportError`/`ModuleNotFoundError` if it is not
-installed. Fix by installing the extra:
+Rendering (`--png`, `--gif`, `save_png`, `save_gif`) loads matplotlib on first use.
+Without the extra these commands print a structured `error[missing_viz]` message
+naming `[viz]` on stderr and exit 1 (no traceback). `list` and `validate` never
+import matplotlib. Fix by installing the extra:
 
 ```bash
-.venv/bin/pip install -e '.[viz]'
-# or, equivalently:
-.venv/bin/pip install 'matplotlib>=3.8'
+uv pip install --python .venv/bin/python -e '.[viz]'   # uv venv
+# or: .venv/bin/pip install -e '.[viz]'                # pip venv
 ```
-
-The rest of the engine (stepping, statistics, experiments, validation) does not
-import matplotlib and is unaffected.
 
 ### Running the Python test suite
 
 ```bash
-cd python
-.venv/bin/python -m pytest -q
+.venv/bin/python -m pytest -q -p no:cacheprovider
 ```
 
-Expected: `147 passed`. The suite replays every shared fixture in
+Expected: all tests pass. The suite replays every shared fixture in
 `shared/fixtures/` against both the NumPy engine and the naive reference
 implementation; a failure here means a contract regression, not a flaky test.
 
@@ -100,7 +115,7 @@ npm test          # vitest run
 npm run typecheck # tsc --noEmit
 ```
 
-Expected: `64 passed` (6 test files). `npm run typecheck` should print nothing
+Expected: `307 passed` (13 test files). `npm run typecheck` should print nothing
 (success). The fixtures test (`tests/fixtures.test.ts`) is the web-side conformance
 gate: it replays all 38 shared fixtures against the TypeScript engine.
 

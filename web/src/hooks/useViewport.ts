@@ -122,6 +122,14 @@ export function useViewport(
         midY: pos.y,
         dist: 0,
       };
+    } else if (pointers.current.size === 2 && dragRef.current) {
+      // Second finger: start the pinch from the current separation so the
+      // first move is a factor of 1, not a jump.
+      const entries = Array.from(pointers.current.values());
+      const [p0, p1] = entries;
+      dragRef.current.dist = Math.hypot(p1.sx - p0.sx, p1.sy - p0.sy);
+      dragRef.current.midX = (p0.sx + p1.sx) / 2;
+      dragRef.current.midY = (p0.sy + p1.sy) / 2;
     }
     setHover(null);
   }, [screenPos]);

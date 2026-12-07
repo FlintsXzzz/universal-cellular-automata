@@ -76,3 +76,11 @@ def test_unknown_model_class_raises():
 
     with pytest.raises(KeyError, match="unknown model"):
         Nope()
+
+
+def test_model_class_override_cannot_break_the_dtype_contract():
+    from uca_engine.core.grid import SpecError
+
+    with pytest.raises(SpecError) as ei:
+        Simulation(GameOfLife(dtype="float32"), shape=(4, 4))
+    assert ei.value.path == "dtype"

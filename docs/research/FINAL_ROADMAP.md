@@ -157,7 +157,7 @@
 | Main risks | Exposing a “rewind” that users mistake for undo; format churn. |
 | Prerequisites | P0-04 parity definition; agreement on checkpoint scope. |
 | Validation | State round-trip tests; replay equality for stochastic rules; documented distinction between undo and checkpoint restore. |
-| Status | **Ready.** |
+| Status | **Done in the working tree (uncommitted), re-verified 2026-12-07.** Additive `seed` + `rngState`; explicit u32 restore; no `step_back` rewind; no history; contract §9; targeted tests; Python 483 (+5 skipped) and web 307 green; three-way parity green; `scripts/verify.sh` not rerun; no schema change. Commit the feature before relying on HEAD. |
 
 ### P1-04 — Harden validation and error reporting
 

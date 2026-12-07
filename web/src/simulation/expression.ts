@@ -34,7 +34,9 @@ interface FuncDef {
 const FUNCTIONS: Record<string, FuncDef> = {
   if: {
     arity: 3,
-    apply: (args) => (args[0] ? args[1] : args[2]),
+    // Match Python/reference truthiness: NaN is truthy (non-zero), unlike JS
+    // where `NaN` is falsy. `toBool` uses `toNum(v) !== 0`, so NaN passes.
+    apply: (args) => (toBool(args[0]) ? args[1] : args[2]),
   },
   min: { arity: 2, apply: (args) => Math.min(args[0], args[1]) },
   max: { arity: 2, apply: (args) => Math.max(args[0], args[1]) },

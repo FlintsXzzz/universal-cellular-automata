@@ -9,6 +9,7 @@ DELIVERY_REPORT.md are measurements, not estimates.
 from __future__ import annotations
 
 import json
+import math
 import statistics
 import sys
 import time
@@ -61,7 +62,7 @@ def bench(model_id: str, shape: tuple[int, ...], update: str, steps: int) -> dic
         "cells": cells,
         "mean_ms": mean_ms,
         "median_ms": statistics.median(samples),
-        "p95_ms": sorted(samples)[int(len(samples) * 0.95) - 1],
+        "p95_ms": sorted(samples)[max(0, math.ceil(len(samples) * 0.95) - 1)],
         "steps_per_s": 1000.0 / mean_ms,
         "cells_per_s": cells / (mean_ms / 1000.0),
         "population": int(sim.statistics()["population"]),

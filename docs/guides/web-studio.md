@@ -1,29 +1,23 @@
 # Web studio
 
-This guide describes what the web deliverable actually ships today. The repository's
-README advertises an interactive studio (canvas, transport controls, model picker,
-rule editor, statistics, patterns, experiments, keyboard shortcuts); the code in
-`web/src/` does **not** contain that UI. What ships is a minimal React shell plus a
-complete in-browser simulation engine and pure rendering helpers. Every feature
-below is marked as shipped or not-yet-available so you do not waste time looking for
-a control that does not exist.
+This guide describes what the web deliverable actually ships. The interactive
+studio is implemented in `web/src/` (canvas, transport controls, model picker,
+rule editor, statistics, patterns, experiments, import/export, keyboard
+shortcuts) on top of the complete TypeScript simulation engine and pure rendering
+helpers.
 
-## What ships
+## Studio shell
 
-`web/src/App.tsx` renders a single status line. On mount it constructs
-
-```ts
-const sim = new Simulation("game_of_life", { shape: [16, 16], seed: 0 });
-sim.step(1);
-```
-
-and displays `Simulation status: ok gen=1 pop=<n>`. There is no canvas, no controls,
-no panels. `web/src/main.tsx` mounts `<App />` into `#root`.
+`web/src/App.tsx` composes the canvas, transport bar, and the panel rail
+(`ModelPicker`, `RuleEditor`, `StatisticsPanel`, `PatternLibrary`,
+`ExperimentPanel`, `ImportExport`, `Inspector`) around `useSimulation`,
+`useViewport` and `useKeyboard`. `web/src/main.tsx` mounts `<App />` into `#root`.
 
 ### In-browser engine (`web/src/simulation/`)
 
 The TypeScript engine mirrors the Python engine and is the part that is actually
-complete and tested (64 web tests, including 31 fixture replays):
+complete and tested (307 web tests, including fixture replays and 190 parity
+cases):
 
 - `simulation.ts` — `Simulation` class with the same lifecycle as Python:
   `initialize`, `reset`, `clear`, `randomize`, `step(n)`, `stepBack`,
@@ -65,27 +59,30 @@ component:
   uses the same golden-angle HSL wheel (hue step 137.508°) as
   `python/uca_engine/visualization/colormap.py`.
 
-## Not yet available (no UI exists)
+## Studio UI (`web/src/components`, `web/src/hooks`)
 
-The following features exist in the engine but have **no user interface**. The
-interactive studio described in the README is not shipped:
+Shipped and wired to the engine:
 
-- Canvas navigation (zoom/pan) — helpers exist in `viewport.ts`; no canvas
-  component uses them.
-- Selecting and editing a cell — no pointer handlers or grid editor.
-- Transport controls (play/pause/step/step-back/reset/speed) — no controls.
-- Choosing a model — no model picker; `App.tsx` hard-codes `game_of_life`.
-- Editing a rule — no rule editor.
-- Statistics panel — `statistics()` exists on `Simulation` but is not displayed.
-- Placing a pattern — pattern JSON is bundled but no placement UI.
-- Running an in-browser experiment — no experiment panel; `uca experiment` is
-  Python-only.
-- Importing/exporting — `toDict`/`fromDict` exist but no file IO in the UI.
-- Keyboard shortcuts — **none**. There is no `useKeyboard` hook and no keydown
-  handler anywhere in `web/src`. The shortcut list is empty.
+- Canvas navigation (zoom/pan/pinch), cell selection and hover, with the
+  `Inspector` editing the selected cell.
+- Transport controls (play/pause/stop/step/step-back/reset/clear/randomize/speed).
+- Model picker over the 20-model shared library.
+- Rule editor with inline `{code, message, path}` validation errors.
+- Live statistics panel (population, state counts, density, entropy, sparkline).
+- Pattern library with canvas thumbnails; placement goes through the simulation
+  controls so statistics refresh and step-back can undo it.
+- In-browser parameter sweep (`ExperimentPanel`) with CSV export.
+- Import/export of model JSON and grid frames.
+- Keyboard shortcuts (`useKeyboard`: space, s, b, r, c, arrows, 0).
 
-3D grids are supported by the engine but the studio does not render them; the web
-layer renders nothing at all today.
+Known gaps:
+
+- The React layer has **no automated tests**; Vitest runs in a node environment.
+  Engine, rendering math and library sync are covered.
+- 3D grids run in the engine but the studio renders only the `z = 0` 2D slice,
+  with no slice navigation.
+- Touch targets and some control labels fall short of full accessibility
+  guidance; the UI is usable but not audited against WCAG.
 
 ## Running and testing
 
@@ -94,7 +91,7 @@ cd web
 npm install
 npm run dev       # http://localhost:5173
 npm run build
-npm test          # 64 passed
+npm test          # 307 passed
 npm run typecheck # tsc --noEmit, no output on success
 ```
 

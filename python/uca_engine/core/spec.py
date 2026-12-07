@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,11 @@ KNOWN_RULE_TYPES = {
     "continuous",
     "expression",
 }
+
+
+def _is_int(value: Any) -> bool:
+    """JSON integers only: refuse bools and float-shaped integers."""
+    return isinstance(value, int) and not isinstance(value, bool)
 
 
 def _require(obj: dict, key: str, path: str) -> Any:
@@ -66,13 +72,15 @@ def validate_model(raw: dict) -> dict:
         raise SpecError("bad_model", "name must be a non-empty string", "name")
 
     dims = _require(model, "dimensions", "dimensions")
-    if dims not in (1, 2, 3):
+    if not _is_int(dims) or dims not in (1, 2, 3):
         raise SpecError(
-            "bad_model", f"dimensions must be 1, 2 or 3, got {dims!r}", "dimensions"
+            "bad_dimensions",
+            f"dimensions must be an int in 1..3, got {dims!r}",
+            "dimensions",
         )
 
     states = _require(model, "states", "states")
-    if not isinstance(states, int) or not (2 <= states <= 65536):
+    if not _is_int(states) or not (2 <= states <= 65536):
         raise SpecError(
             "bad_model", f"states must be an int in 2..65536, got {states!r}", "states"
         )
@@ -89,12 +97,53 @@ def validate_model(raw: dict) -> dict:
         raise SpecError(
             "bad_model", "neighborhood must be an object with a type", "neighborhood"
         )
-    offsets = expand_offsets(
-        dims,
-        nbh["type"],
-        int(nbh.get("radius", 1)),
-        nbh.get("offsets"),
-    )
+    radius = nbh.get("radius", 1)
+    if not _is_int(radius):
+        raise SpecError(
+            "bad_neighborhood",
+            f"radius must be an integer, got {radius!r}",
+            "neighborhood.radius",
+        )
+    if nbh["type"] == "custom":
+        custom = nbh.get("offsets")
+        if custom is not None:
+            if isinstance(custom, (str, bytes)):
+                raise SpecError(
+                    "bad_neighborhood",
+                    "neighborhood.offsets must be a list of offset lists",
+                    "neighborhood.offsets",
+                )
+            try:
+                entries = list(custom)
+            except TypeError as exc:
+                raise SpecError(
+                    "bad_neighborhood",
+                    "neighborhood.offsets must be iterable",
+                    "neighborhood.offsets",
+                ) from exc
+            for entry in entries:
+                if isinstance(entry, (str, bytes)):
+                    raise SpecError(
+                        "bad_neighborhood",
+                        f"offset {entry!r} must be a list of integers",
+                        "neighborhood.offsets",
+                    )
+                try:
+                    components = list(entry)
+                except TypeError as exc:
+                    raise SpecError(
+                        "bad_neighborhood",
+                        f"offset {entry!r} must be a sequence of integers",
+                        "neighborhood.offsets",
+                    ) from exc
+                for component in components:
+                    if not _is_int(component):
+                        raise SpecError(
+                            "bad_neighborhood",
+                            f"offset component {component!r} must be an integer",
+                            "neighborhood.offsets",
+                        )
+    offsets = expand_offsets(dims, nbh["type"], radius, nbh.get("offsets"))
     model["_offsets"] = offsets
 
     boundary = _require(model, "boundary", "boundary")
@@ -124,25 +173,101 @@ def validate_model(raw: dict) -> dict:
             "rule.type",
         )
 
-    if rule["type"] == "life" and states != 2:
+    rtype = rule["type"]
+    if rtype == "life" and states != 2:
         raise SpecError("bad_model", "life rule requires states == 2", "states")
-    if rule["type"] == "elementary":
+    if rtype == "generations" and states < 3:
+        raise SpecError("bad_model", "generations rule requires states >= 3", "states")
+    if rtype in ("immigration", "stochastic_fire", "epidemic") and states != 3:
+        raise SpecError("bad_model", f"{rtype} rule requires states == 3", "states")
+    if rtype == "vegetation" and states != 2:
+        raise SpecError("bad_model", "vegetation rule requires states == 2", "states")
+    if rtype == "excitable" and states < 3:
+        raise SpecError("bad_model", "excitable rule requires states >= 3", "states")
+
+    if rtype == "elementary":
         if dims != 1 or states != 2:
             raise SpecError(
                 "bad_model",
                 "elementary rule requires dimensions == 1 and states == 2",
                 "rule",
             )
-        if len(offsets) != 2:
+        if [tuple(o) for o in offsets] != [(-1,), (1,)]:
             raise SpecError(
-                "bad_model", "elementary rule requires 2 offsets", "neighborhood"
+                "bad_neighborhood",
+                "elementary rule requires offsets exactly [(-1,), (1,)]",
+                "neighborhood.offsets",
             )
-    if rule["type"] == "generations" and states < 3:
-        raise SpecError("bad_model", "generations rule requires states >= 3", "states")
+        code = rule.get("code", 30)
+        if not _is_int(code) or not 0 <= code <= 255:
+            raise SpecError(
+                "bad_rule", f"elementary code {code!r} outside 0..255", "rule.code"
+            )
+    if rtype == "cyclic":
+        threshold = rule.get("threshold", 1)
+        if not _is_int(threshold) or threshold < 1:
+            raise SpecError(
+                "bad_rule",
+                f"cyclic threshold {threshold!r} must be an int >= 1",
+                "rule.threshold",
+            )
+    if rtype == "continuous":
+        if dtype != "float32":
+            raise SpecError(
+                "bad_model", "continuous rule requires dtype float32", "dtype"
+            )
+        if update != "synchronous":
+            raise SpecError(
+                "bad_model", "continuous rule requires synchronous update", "update"
+            )
+        sigma = rule.get("sigma", 0.017)
+        if (
+            isinstance(sigma, bool)
+            or not isinstance(sigma, (int, float))
+            or not math.isfinite(sigma)
+            or sigma <= 0
+        ):
+            raise SpecError("bad_rule", f"sigma {sigma!r} must be > 0", "rule.sigma")
+    elif dtype != "int32":
+        raise SpecError("bad_model", f"{rtype} rule requires dtype int32", "dtype")
+    if rtype == "totalistic":
+        table = rule.get("table")
+        if not isinstance(table, (list, tuple)) or not table:
+            raise SpecError(
+                "bad_rule", "totalistic rule requires a table", "rule.table"
+            )
+        expected = (
+            len(offsets) * (states - 1)
+            + 1
+            + (states - 1 if bool(rule.get("include_center", False)) else 0)
+        )
+        if len(table) != expected:
+            raise SpecError(
+                "bad_rule",
+                f"totalistic table has {len(table)} entries, expected {expected}",
+                "rule.table",
+            )
+    if rtype == "expression":
+        from ..rules.expression import compile_expression
+
+        src = rule.get("source") or rule.get("expression")
+        if not isinstance(src, str) or not src.strip():
+            raise SpecError(
+                "bad_rule", "expression rule requires 'source'", "rule.source"
+            )
+        compile_expression(src)
 
     bg = model.get("background", 0)
-    if not isinstance(bg, (int, float)):
+    if isinstance(bg, bool) or not isinstance(bg, (int, float)):
         raise SpecError("bad_model", "background must be a number", "background")
+    if not math.isfinite(bg):
+        raise SpecError("bad_model", "background must be finite", "background")
+    if dtype == "int32" and not float(bg).is_integer():
+        raise SpecError(
+            "bad_background",
+            "background must be an integer for int32 grids",
+            "background",
+        )
     model["background"] = bg
 
     if "parameters" in model and not isinstance(model["parameters"], dict):
@@ -150,12 +275,26 @@ def validate_model(raw: dict) -> dict:
 
     ds = model.get("defaultSize", {})
     if ds:
+        if not isinstance(ds, dict):
+            raise SpecError(
+                "bad_default_size", "defaultSize must be an object", "defaultSize"
+            )
         shape_keys = (
             ["width"]
             if dims == 1
             else (["height", "width"] if dims == 2 else ["depth", "height", "width"])
         )
-        shape = tuple(int(ds[k]) for k in shape_keys if k in ds)
+        shape = []
+        for key in shape_keys:
+            if key in ds:
+                value = ds[key]
+                if not _is_int(value):
+                    raise SpecError(
+                        "bad_default_size",
+                        f"defaultSize.{key} must be an integer, got {value!r}",
+                        f"defaultSize.{key}",
+                    )
+                shape.append(int(value))
         if shape:
             validate_shape(shape, dims)
     return model
@@ -179,5 +318,11 @@ def load_library(directory: str | Path | None = None) -> dict[str, dict]:
         return lib
     for p in sorted(d.glob("*.json")):
         model = load_model_file(p)
+        if model["id"] in lib:
+            raise SpecError(
+                "duplicate_model",
+                f"duplicate model id {model['id']!r} in {d} ({p.name})",
+                "id",
+            )
         lib[model["id"]] = model
     return lib

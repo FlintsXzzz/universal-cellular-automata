@@ -26,6 +26,7 @@ export interface SimulationControls {
   reset: () => void;
   clear: () => void;
   randomize: (density?: number) => void;
+  placePattern: (cells: Array<[number, number]>, value?: number) => void;
   canStepBack: () => boolean;
   loadModel: (model: string | ModelSpec) => void;
 }
@@ -108,6 +109,17 @@ export function useSimulation({
     [publish],
   );
 
+  const placePattern = useCallback(
+    (cells: Array<[number, number]>, value = 1) => {
+      const sim = simRef.current;
+      if (!sim) return;
+      sim.snapshot();
+      for (const [row, col] of cells) sim.grid.set([row, col], value);
+      publish();
+    },
+    [publish],
+  );
+
   const loadModel = useCallback((next: string | ModelSpec) => {
     const sim = new Simulation(next, { ...options, initialize: true });
     simRef.current = sim;
@@ -171,6 +183,7 @@ export function useSimulation({
     reset,
     clear,
     randomize,
+    placePattern,
     canStepBack: useCallback(() => simRef.current?.canStepBack() ?? false, []),
     loadModel,
   };

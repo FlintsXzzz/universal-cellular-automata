@@ -195,16 +195,58 @@ class TotalisticRule(Rule):
     def __init__(self, params, states):
         super().__init__(params, states)
         self.include_center = bool(params.get("include_center", False))
-        self.raw_table = [int(v) for v in params.get("table", [])]
+        try:
+            self.raw_table = [int(v) for v in params.get("table", [])]
+        except (TypeError, ValueError) as exc:
+            raise SpecError(
+                "bad_rule", "totalistic table must contain integers", "rule.table"
+            ) from exc
         if not self.raw_table:
             raise SpecError(
                 "bad_rule", "totalistic rule requires a table", "rule.table"
             )
+        # One normalised table, shared by both stepping paths. No zero padding
+        # and no fallback to a differently-indexed raw list (SEMANTICS 5.4).
+        self.table = np.asarray(self.raw_table, dtype=np.int32)
+        offsets = params.get("_offsets")
+        if offsets is not None:
+            expected = self._expected_length(len(offsets))
+            if len(self.table) != expected:
+                raise SpecError(
+                    "bad_rule",
+                    f"totalistic table has {len(self.table)} entries, "
+                    f"expected {expected}",
+                    "rule.table",
+                )
+        else:
+            # Without offsets only the modular shape of a legal table can be
+            # checked here; the exact check happens when a spec is available.
+            span = self.states - 1
+            base = len(self.table) - 1 - (span if self.include_center else 0)
+            if base < span or base % span:
+                raise SpecError(
+                    "bad_rule",
+                    f"totalistic table length {len(self.table)} is invalid "
+                    f"for {self.states} states",
+                    "rule.table",
+                )
+
+    def _expected_length(self, n_offsets: int) -> int:
+        return (
+            n_offsets * (self.states - 1)
+            + 1
+            + (self.states - 1 if self.include_center else 0)
+        )
 
     def _table_for(self, spec: GridSpec) -> np.ndarray:
-        size = len(spec.offsets) * (self.states - 1) + 1
-        t = _table(self.raw_table, size, "rule.table")
-        return t
+        expected = self._expected_length(len(spec.offsets))
+        if len(self.table) != expected:
+            raise SpecError(
+                "bad_rule",
+                f"totalistic table has {len(self.table)} entries, expected {expected}",
+                "rule.table",
+            )
+        return self.table
 
     def step_sync(self, state, padded, spec, ctx):
         s = neighbour_sum(padded, spec)
@@ -216,8 +258,8 @@ class TotalisticRule(Rule):
 
     def cell_value(self, state, nbrs, ctx):
         s = sum(nbrs) + (state if self.include_center else 0)
-        t = self.raw_table
-        return t[min(s, len(t) - 1)]
+        t = self.table
+        return int(t[max(0, min(s, len(t) - 1))])
 
 
 class CyclicRule(Rule):
@@ -605,11 +647,17 @@ REGISTRY = {
 }
 
 
-def build_rule(rule_spec: dict, states: int) -> Rule:
+def build_rule(
+    rule_spec: dict, states: int, *, offsets: Sequence[Sequence[int]] | None = None
+) -> Rule:
     kind = rule_spec.get("type")
     if kind not in REGISTRY:
         raise SpecError("bad_rule", f"unknown rule type {kind!r}", "rule.type")
     params = {k: v for k, v in rule_spec.items() if k != "type"}
+    if offsets is not None:
+        # Private hint so rules whose table size depends on the neighbourhood
+        # can validate their length at construction time.
+        params["_offsets"] = tuple(offsets)
     rule = REGISTRY[kind](params, states)
     rule.validate()
     return rule

@@ -63,6 +63,8 @@ function PatternThumb({ pat }: { pat: Pattern }) {
       ref={canvasRef}
       width={THUMB_W}
       height={THUMB_H}
+      role="img"
+      aria-label={`${pat.name} pattern preview`}
       style={{
         border: "1px solid #1f2a3a",
         borderRadius: "4px",
@@ -79,9 +81,17 @@ interface PatternLibraryProps {
   transform: Transform;
   canvasW: number;
   canvasH: number;
+  onPlace: (cells: Array<[number, number]>) => void;
 }
 
-export function PatternLibrary({ sim, selected, transform, canvasW, canvasH }: PatternLibraryProps) {
+export function PatternLibrary({
+  sim,
+  selected,
+  transform,
+  canvasW,
+  canvasH,
+  onPlace,
+}: PatternLibraryProps) {
   const place = useCallback(
     (pat: Pattern) => {
       if (!sim) return;
@@ -102,15 +112,17 @@ export function PatternLibrary({ sim, selected, transform, canvasW, canvasH }: P
       const shape = sim.grid.shape;
       const gridRows = shape[0];
       const gridCols = shape[1] || shape[0];
+      const cells: Array<[number, number]> = [];
       for (const [x, y] of pat.cells) {
         const col = target.col + (x - x0);
         const row = target.row + (y - y0);
         if (row >= 0 && row < gridRows && col >= 0 && col < gridCols) {
-          sim.grid.set([row, col], 1);
+          cells.push([row, col]);
         }
       }
+      if (cells.length > 0) onPlace(cells);
     },
-    [sim, selected, transform, canvasW, canvasH],
+    [sim, selected, transform, canvasW, canvasH, onPlace],
   );
 
   return (

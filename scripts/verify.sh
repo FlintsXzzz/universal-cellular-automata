@@ -72,6 +72,8 @@ if [[ -d "$ROOT/web/node_modules" ]]; then
   run "web: unit + fixture tests" bash -c "cd '$ROOT/web' && npx vitest run"
   run "parity: three-way python/typescript/reference" bash -c "
     cd '$ROOT' && '$PY' scripts/parity_check.py shared/parity/cases.json"
+  run "parity: evidence matrix up to date" bash -c "
+    cd '$ROOT' && '$PY' scripts/gen_parity_matrix.py --check"
   run "web: production build" bash -c "cd '$ROOT/web' && npm run build"
 else
   printf '\n! web/node_modules missing — run (cd web && npm install)\n'

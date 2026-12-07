@@ -66,3 +66,16 @@ def test_all_models_have_a_fixture():
     covered = {c["model"] for c in MANIFEST}
     missing = sorted(set(LIB) - covered)
     assert not missing, f"models without fixtures: {missing}"
+
+
+def test_continuous_fixture_models_keep_float32_dtype():
+    from uca_engine.core.spec import validate_model
+
+    continuous = [m for m in LIB.values() if m["rule"]["type"] == "continuous"]
+    assert continuous
+    for model in continuous:
+        normalised = validate_model(model)
+        assert normalised["dtype"] == "float32"
+        assert normalised["update"] == "synchronous"
+        sim = Simulation(model, shape=tuple(normalised["defaultSize"].values()))
+        assert sim.dtype is np.float32

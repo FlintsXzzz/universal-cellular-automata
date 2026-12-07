@@ -29,6 +29,7 @@ import type {
   UpdateMode,
 } from "./types";
 import { SpecError, expandOffsets, validateShape } from "./grid";
+import { compileExpression } from "./expression";
 
 export const ALLOWED_BOUNDARY: readonly string[] = [
   "periodic",
@@ -161,10 +162,18 @@ export function validateModel(raw: unknown): ModelSpec {
       "neighborhood",
     );
   }
+  const radiusRaw = nbh.radius === undefined ? 1 : nbh.radius;
+  if (typeof radiusRaw !== "number" || !Number.isInteger(radiusRaw)) {
+    throw new SpecError(
+      "bad_neighborhood",
+      `radius must be an integer, got ${String(radiusRaw)}`,
+      "neighborhood.radius",
+    );
+  }
   const offsets = expandOffsets(
     dimensions,
     nbh.type,
-    nbh.radius === undefined ? 1 : Number(nbh.radius),
+    radiusRaw,
     nbh.offsets === undefined ? undefined : (nbh.offsets as number[][]),
   );
 
@@ -230,24 +239,10 @@ export function validateModel(raw: unknown): ModelSpec {
     rule: rule as unknown as RuleSpec,
   };
 
+  // Per-rule contract checks live here so both engines reject invalid models
+  // at load time, not just when a rule happens to be instantiated.
   if (ruleType === "life" && states !== 2) {
     throw new SpecError("bad_model", "life rule requires states == 2", "states");
-  }
-  if (ruleType === "elementary") {
-    if (dimensions !== 1 || states !== 2) {
-      throw new SpecError(
-        "bad_model",
-        "elementary rule requires dimensions == 1 and states == 2",
-        "rule",
-      );
-    }
-    if (offsets.length !== 2) {
-      throw new SpecError(
-        "bad_model",
-        "elementary rule requires 2 offsets",
-        "neighborhood",
-      );
-    }
   }
   if (ruleType === "generations" && states < 3) {
     throw new SpecError(
@@ -256,10 +251,127 @@ export function validateModel(raw: unknown): ModelSpec {
       "states",
     );
   }
+  if (
+    (ruleType === "immigration" ||
+      ruleType === "stochastic_fire" ||
+      ruleType === "epidemic") &&
+    states !== 3
+  ) {
+    throw new SpecError("bad_model", `${ruleType} rule requires states == 3`, "states");
+  }
+  if (ruleType === "vegetation" && states !== 2) {
+    throw new SpecError("bad_model", "vegetation rule requires states == 2", "states");
+  }
+  if (ruleType === "excitable" && states < 3) {
+    throw new SpecError("bad_model", "excitable rule requires states >= 3", "states");
+  }
+
+  if (ruleType === "elementary") {
+    if (dimensions !== 1 || states !== 2) {
+      throw new SpecError(
+        "bad_model",
+        "elementary rule requires dimensions == 1 and states == 2",
+        "rule",
+      );
+    }
+    if (
+      offsets.length !== 2 ||
+      (offsets[0] as number[]).join(",") !== "-1" ||
+      (offsets[1] as number[]).join(",") !== "1"
+    ) {
+      throw new SpecError(
+        "bad_neighborhood",
+        "elementary rule requires offsets exactly [(-1,), (1,)]",
+        "neighborhood.offsets",
+      );
+    }
+    const code = rule.code === undefined ? 30 : rule.code;
+    if (typeof code !== "number" || !Number.isInteger(code) || code < 0 || code > 255) {
+      throw new SpecError(
+        "bad_rule",
+        `elementary code ${String(code)} outside 0..255`,
+        "rule.code",
+      );
+    }
+  }
+  if (ruleType === "cyclic") {
+    const threshold = rule.threshold === undefined ? 1 : rule.threshold;
+    if (
+      typeof threshold !== "number" ||
+      !Number.isInteger(threshold) ||
+      threshold < 1
+    ) {
+      throw new SpecError(
+        "bad_rule",
+        `cyclic threshold ${String(threshold)} must be an int >= 1`,
+        "rule.threshold",
+      );
+    }
+  }
+  if (ruleType === "continuous") {
+    if (dtype !== "float32") {
+      throw new SpecError("bad_model", "continuous rule requires dtype float32", "dtype");
+    }
+    if (update !== "synchronous") {
+      throw new SpecError(
+        "bad_model",
+        "continuous rule requires synchronous update",
+        "update",
+      );
+    }
+    const sigma = rule.sigma === undefined ? 0.017 : rule.sigma;
+    if (typeof sigma !== "number" || !Number.isFinite(sigma) || sigma <= 0) {
+      throw new SpecError("bad_rule", `sigma ${String(sigma)} must be > 0`, "rule.sigma");
+    }
+  } else if (dtype !== "int32") {
+    throw new SpecError("bad_model", `${ruleType} rule requires dtype int32`, "dtype");
+  }
+  if (ruleType === "totalistic") {
+    const table = rule.table;
+    if (!Array.isArray(table) || table.length === 0) {
+      throw new SpecError("bad_rule", "totalistic rule requires a table", "rule.table");
+    }
+    for (const v of table) {
+      if (typeof v !== "number" || !Number.isInteger(v)) {
+        throw new SpecError(
+          "bad_rule",
+          "totalistic table must contain integers",
+          "rule.table",
+        );
+      }
+    }
+    const span = states - 1;
+    const expected =
+      offsets.length * span + 1 + (rule.include_center ? span : 0);
+    if (table.length !== expected) {
+      throw new SpecError(
+        "bad_rule",
+        `totalistic table has ${table.length} entries, expected ${expected}`,
+        "rule.table",
+      );
+    }
+  }
+  if (ruleType === "expression") {
+    const src = rule.source ?? rule.expression;
+    if (typeof src !== "string" || src.trim().length === 0) {
+      throw new SpecError("bad_rule", "expression rule requires 'source'", "rule.source");
+    }
+    compileExpression(src);
+  }
 
   const bgRaw = model.background === undefined ? 0 : model.background;
   if (typeof bgRaw !== "number") {
     throw new SpecError("bad_model", "background must be a number", "background");
+  }
+  if (!Number.isFinite(bgRaw)) {
+    throw new SpecError("bad_model", "background must be finite", "background");
+  }
+  if (dtype === "int32" && !Number.isInteger(bgRaw)) {
+    throw new SpecError(
+      "bad_background",
+      "background must be an integer for int32 grids",
+      "background",
+    );
   }
   spec.background = bgRaw;
 
@@ -271,6 +383,9 @@ export function validateModel(raw: unknown): ModelSpec {
   }
 
   const ds = model.defaultSize;
+  if (ds && !isPlainObject(ds)) {
+    throw new SpecError("bad_default_size", "defaultSize must be an object", "defaultSize");
+  }
   if (isPlainObject(ds) && Object.keys(ds).length > 0) {
     const shapeKeys: string[] =
       dimensions === 1
@@ -280,17 +395,30 @@ export function validateModel(raw: unknown): ModelSpec {
           : ["depth", "height", "width"];
     const shape: number[] = [];
     for (const k of shapeKeys) {
-      if (k in ds) shape.push(Number(ds[k]));
+      if (k in ds) {
+        const v = ds[k];
+        if (typeof v !== "number" || !Number.isInteger(v)) {
+          throw new SpecError(
+            "bad_default_size",
+            `defaultSize.${k} must be an integer, got ${String(v)}`,
+            `defaultSize.${k}`,
+          );
+        }
+        shape.push(v);
+      }
     }
     if (shape.length > 0) {
       spec.defaultSize = {
-        width: Number(ds.width),
-        height: Number(ds.height),
-        depth: Number(ds.depth),
+        width: typeof ds.width === "number" ? ds.width : undefined,
+        height: typeof ds.height === "number" ? ds.height : undefined,
+        depth: typeof ds.depth === "number" ? ds.depth : undefined,
       };
       validateShape(shape, dimensions);
     }
   }
+
+  if (typeof model.category === "string") spec.category = model.category;
+  if (typeof model.description === "string") spec.description = model.description;
 
   spec._offsets = offsets;
 

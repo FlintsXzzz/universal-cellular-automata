@@ -30,6 +30,16 @@ class Mulberry32:
         t &= M32
         return (t ^ (t >> 14)) & M32
 
+    def get_state(self) -> int:
+        """Return the current one-word state as an unsigned 32-bit integer."""
+        return self.a
+
+    def set_state(self, value: int) -> None:
+        """Set the current one-word state, wrapping to unsigned 32-bit."""
+        if not isinstance(value, int) or isinstance(value, bool):
+            raise TypeError("rng state must be an int")
+        self.a = value & M32
+
     def random(self) -> float:
         return self.next_u32() / 4294967296.0
 

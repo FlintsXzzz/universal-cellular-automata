@@ -81,6 +81,17 @@ def test_division_by_zero_does_not_crash():
     assert fn({"n": 0, "s": 1}) == 0
 
 
+def test_modulo_by_zero_is_zero_in_both_stepping_paths():
+    assert compile_expression("5 % 0")({}) == 0
+    assert compile_expression("(0-5) % 3")({}) == 1  # floored semantics
+    for update in ("synchronous", "sequential"):
+        sim = Simulation(
+            expr_model("5 % 0", update=update), shape=(3, 3), initialize=False
+        )
+        sim.step()
+        assert np.all(sim.grid == 0)
+
+
 def test_syntax_error_raises_spec_error():
     with pytest.raises(SpecError):
         compile_expression("if(n==3,")

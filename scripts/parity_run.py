@@ -39,7 +39,11 @@ def run_case(case: dict) -> dict:
     )
     if case.get("init") is not None:
         sim.initialize(case["init"])
-        return {"frames": [_flat(sim)], "generation": sim.generation}
+        return {
+            "frames": [_flat(sim)],
+            "generation": sim.generation,
+            "rngState": sim.rng.get_state(),
+        }
     sim.initialize({"type": "from_array", "data": case["initial"]})
     frames = []
     for _ in range(int(case["generations"])):

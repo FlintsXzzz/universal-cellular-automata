@@ -23,6 +23,7 @@ interface ParityCase {
 interface CaseResult {
   frames?: number[][];
   generation?: number;
+  rngState?: number;
   error?: string;
   unsupported?: string;
 }
@@ -37,7 +38,11 @@ function runCase(c: ParityCase): CaseResult {
     });
     if (c.init) {
       sim.initialize(c.init);
-      return { frames: [Array.from(sim.grid.data)], generation: sim.generation };
+      return {
+        frames: [Array.from(sim.grid.data)],
+        generation: sim.generation,
+        rngState: sim.rng.getState(),
+      };
     }
     sim.initialize({ type: "from_array", data: c.initial });
     const frames: number[][] = [];

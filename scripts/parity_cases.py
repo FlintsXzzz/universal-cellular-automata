@@ -88,6 +88,11 @@ def variant_dict(model: dict, **overrides) -> dict:
     return m
 
 
+def totalistic_table(states: int, offsets: int) -> list:
+    """Contract-valid totalistic table for a given state count and offset count."""
+    return [i % states for i in range(offsets * (states - 1) + 1)]
+
+
 def deterministic_grid(
     n: int, states: int, seed: int, *, float32: bool = False, fill: int = 7
 ) -> list:
@@ -305,6 +310,11 @@ def build_cases() -> list[dict]:
                 "totalistic_demo",
                 dimensions=3,
                 defaultSize={"depth": 3, "height": 4, "width": 4},
+                rule={
+                    "type": "totalistic",
+                    "include_center": False,
+                    "table": totalistic_table(3, 26),
+                },
             ),
             [3, 4, 4],
             5,
@@ -491,7 +501,12 @@ def build_cases() -> list[dict]:
         ("expr-eager-or-r", "(r() < 0.5) or (s == 1)", [6, 6], "synchronous"),
         ("expr-eager-not-r", "not ((s == 0) and (r() < 0.5))", [6, 6], "synchronous"),
         ("expr-arith", "if(((s + 2) * 3) % 4 == 2, 1, s)", [8, 8], "synchronous"),
-        ("expr-mod-negative-divisor", "if((-2) % (-3) == -2 and 2 % (-3) == -1, 1, 0)", [8, 8], "synchronous"),
+        (
+            "expr-mod-negative-divisor",
+            "if((-2) % (-3) == -2 and 2 % (-3) == -1, 1, 0)",
+            [8, 8],
+            "synchronous",
+        ),
         ("expr-div", "if((t / 2) >= 1, 1, 0)", [8, 8], "synchronous"),
         (
             "expr-compare-chainless",
@@ -569,7 +584,16 @@ def build_cases() -> list[dict]:
             ),
             make_case(
                 "dim-3d-noncubic-totalistic",
-                v3("totalistic_demo", [3, 4, 5], boundary="periodic"),
+                v3(
+                    "totalistic_demo",
+                    [3, 4, 5],
+                    boundary="periodic",
+                    rule={
+                        "type": "totalistic",
+                        "include_center": False,
+                        "table": totalistic_table(3, 26),
+                    },
+                ),
                 [3, 4, 5],
                 4,
                 1013,
@@ -683,10 +707,12 @@ def build_cases() -> list[dict]:
             [8, 8],
             4,
             1213,
-            float32=False,
-            initial=[float(v) for v in deterministic_grid(64, 2, 1213, fill=10)],
             category="dtype",
             note="integer-valued stochastic states stored as float32",
+            unsupported=(
+                "vegetation is a discrete rule; SEMANTICS §1 requires int32 "
+                "(float32 is reserved for continuous models)"
+            ),
         )
     )
     cases.append(
@@ -696,10 +722,12 @@ def build_cases() -> list[dict]:
             [8, 8],
             4,
             1217,
-            float32=False,
-            initial=[float(v) for v in deterministic_grid(64, 3, 1217, fill=10)],
             category="dtype",
             note="integer-valued stochastic states stored as float32",
+            unsupported=(
+                "epidemic is a discrete rule; SEMANTICS §1 requires int32 "
+                "(float32 is reserved for continuous models)"
+            ),
         )
     )
 

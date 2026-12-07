@@ -44,6 +44,14 @@ describe("Expression parser/evaluator (docs/SEMANTICS.md section 5.11)", () => {
     expect(fn(env({ n: 0, s: 1 }))).toBe(0);
   });
 
+  it("if() uses numeric truthiness, so NaN is true", () => {
+    const fn = compileExpression("if(s, 1, 0)");
+    // Python/NumPy np.where treats NaN as truthy; JS `NaN ? ...` would not.
+    expect(fn(env({ s: NaN }))).toBe(1);
+    expect(fn(env({ s: 0 }))).toBe(0);
+    expect(fn(env({ s: -2 }))).toBe(1);
+  });
+
   it("throws SpecError for syntax errors, unknown functions and unknown variables", () => {
     expect(() => compileExpression("if(n==3,")).toThrow(SpecError);
     expect(() => compileExpression("bogus(1)")).toThrow(SpecError);

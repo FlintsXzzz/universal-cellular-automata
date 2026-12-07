@@ -16,7 +16,7 @@ Cross-platform agreement is the primary correctness gate; run `scripts/verify.sh
 - `shared/` — `models/` 20-library JSON, `schemas/` (`model.schema.json`, per-model, `initialization.json`), `patterns/`, `fixtures/` (**generated**; `manifest.json`, `rng_consumption.json`, `initialization.json`).
 - `scripts/` — `verify.sh` full gate; `gen_fixtures.py`; `gen_rng_fixtures.py`; `reference_impl.py` naive reference (no `uca_engine` imports); `bench.py`.
 - `docs/` — `SEMANTICS.md` **normative contract**; `ARCHITECTURE.md`; `PROJECT_SPEC.md`; `TECH_STACK.md`; `PERFORMANCE.md`; `ROADMAP.md`; `AUDIT_REPORT.md`; `DELIVERY_REPORT.md`; `guides/`. README lists honest limitations.
-- No `AGENTS.md`/`CLAUDE.md` inside repo; no `.github` CI; no pre-commit/linter/formatter config; no repo `opencode.json`. `examples/` empty. Git repo `master`, **no commits yet**.
+- No `AGENTS.md`/`CLAUDE.md` inside repo; no `.github` CI; no pre-commit/linter/formatter config; no repo `opencode.json`. `examples/` empty. Git repo `master`, HEAD `c59b924` (working tree may be dirty).
 
 ## Commands (verified)
 
@@ -24,7 +24,7 @@ Python (`cd python`, use `.venv/bin/…`; venv is `python/.venv`, not repo root)
 ```bash
 # setup: repo venv is uv-created and has NO pip inside. `viz`=matplotlib; numpy>=1.26; py>=3.10
 uv pip install --python .venv/bin/python -e '.[viz]'        # current repo venv; or fresh `python3 -m venv .venv` + `.venv/bin/pip install -e '.[viz]'` (README)
-.venv/bin/python -m pytest -q                               # full suite (201 passed)
+.venv/bin/python -m pytest -q                               # full suite (483 passed, 5 skipped)
 .venv/bin/python -m pytest -q tests/test_semantics.py       # single file
 .venv/bin/python -m pytest -q tests/test_semantics.py -k name # single test
 # CLI verified as `python -m uca_engine.cli` (what verify.sh uses); `uca` script exists only after editable install
@@ -38,7 +38,7 @@ Web (`cd web`):
 npm install
 npm run dev          # vite, http://localhost:5173
 npm run typecheck    # tsc --noEmit   (also `npx tsc --noEmit`)
-npx vitest run                         # full (93 passed)
+npx vitest run                         # full (307 passed)
 npx vitest run tests/simulation.test.ts # single file
 npm run build        # vite build
 ```

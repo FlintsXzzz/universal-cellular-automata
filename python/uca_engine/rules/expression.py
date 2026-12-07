@@ -217,7 +217,23 @@ def _compile_node(node) -> Callable[[dict], Any]:
 
             return _div
         if op == "%":
-            return lambda env: np.mod(left(env), right(env))
+
+            def _mod(env):
+                num = left(env)
+                den = np.asarray(right(env))
+                # As with `/`, a zero divisor yields 0 rather than NaN. np.mod
+                # keeps floored semantics (result sign follows the divisor).
+                return np.mod(
+                    num,
+                    den,
+                    out=np.zeros(
+                        np.broadcast(num, den).shape,
+                        dtype=np.result_type(num, den, np.float64),
+                    ),
+                    where=den != 0,
+                )
+
+            return _mod
         if op == "<":
             return lambda env: left(env) < right(env)
         if op == ">":

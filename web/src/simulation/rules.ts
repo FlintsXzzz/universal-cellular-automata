@@ -31,19 +31,6 @@ function sortedUnique(values: number[]): number[] {
   return Array.from(set).sort((a, b) => a - b);
 }
 
-function tableFor(values: number[], size: number): number[] {
-  if (values.length > size) {
-    throw new SpecError(
-      "bad_rule",
-      `table has ${values.length} entries, max ${size}`,
-      "rule.table",
-    );
-  }
-  const t = new Array<number>(size).fill(0);
-  for (let i = 0; i < values.length; i++) t[i] = values[i];
-  return t;
-}
-
 function countEqual(nbrs: number[], v: number): number {
   let c = 0;
   for (const x of nbrs) if (x === v) c += 1;
@@ -229,8 +216,8 @@ export class TotalisticRule implements Rule {
   kind = "totalistic";
   offsets: number[][];
   private includeCenter: boolean;
-  private rawTable: number[];
-  private states: number;
+  /** One normalised table shared by both stepping paths (SEMANTICS 5.4). */
+  private table: number[];
 
   constructor(
     params: { include_center?: boolean; table: number[] },
@@ -239,23 +226,47 @@ export class TotalisticRule implements Rule {
   ) {
     this.offsets = offsets;
     this.includeCenter = params.include_center ?? false;
-    this.rawTable = params.table ?? [];
-    this.states = states;
+    const raw = params.table ?? [];
+    if (!Array.isArray(raw) || raw.length === 0) {
+      throw new SpecError("bad_rule", "totalistic rule requires a table", "rule.table");
+    }
+    for (const v of raw) {
+      if (typeof v !== "number" || !Number.isInteger(v)) {
+        throw new SpecError(
+          "bad_rule",
+          "totalistic table must contain integers",
+          "rule.table",
+        );
+      }
+    }
+    const span = states - 1;
+    const expected =
+      offsets.length * span + 1 + (this.includeCenter ? span : 0);
+    if (raw.length !== expected) {
+      throw new SpecError(
+        "bad_rule",
+        `totalistic table has ${raw.length} entries, expected ${expected}`,
+        "rule.table",
+      );
+    }
+    this.table = raw.slice();
   }
 
   stepSync(grid: Grid, ctx: EvalContext): Grid {
     void ctx;
     const out = grid.clone();
     const n = grid.cellCount;
-    const size = this.offsets.length * (this.states - 1) + 1;
-    const t = tableFor(this.rawTable, size);
+    const t = this.table;
     for (let i = 0; i < n; i++) {
       const coord = coordAt(grid.shape, i);
       const state = grid.get(coord);
       const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
       let s = sumValues(nbrs);
       if (this.includeCenter) s += state;
-      out.set(coord, t[Math.min(s, t.length - 1)]);
+      // Sums can be negative at a dead boundary (negative offsets); clamp to
+      // the table's lower bound instead of indexing with -1 (SEMANTICS 5.4).
+      const idx = Math.max(0, Math.min(s, t.length - 1));
+      out.set(coord, t[idx]);
     }
     return out;
   }
@@ -268,7 +279,8 @@ export class TotalisticRule implements Rule {
     const state = grid.get(coord);
     let s = sumValues(nbrs);
     if (this.includeCenter) s += state;
-    return this.rawTable[Math.min(s, this.rawTable.length - 1)];
+    const idx = Math.max(0, Math.min(s, this.table.length - 1));
+    return this.table[idx];
   }
 }
 
@@ -679,6 +691,7 @@ export class ContinuousRule implements Rule {
   private mu: number;
   private sigma: number;
   private dt: number;
+  private kernel: { weights: number[]; offsets: number[][] } | null = null;
 
   constructor(
     params: { radius?: number; mu?: number; sigma?: number; dt?: number },
@@ -717,7 +730,7 @@ export class ContinuousRule implements Rule {
     void ctx;
     const out = grid.clone();
     const n = grid.cellCount;
-    const kernel = this.computeKernel();
+    const kernel = (this.kernel ??= this.computeKernel());
     const offsets = kernel.offsets;
     const weights = kernel.weights;
     const shape = grid.shape;
@@ -731,8 +744,9 @@ export class ContinuousRule implements Rule {
         if (w === 0) continue;
         const off = offsets[k];
         const v = readNeighbor(grid, coord, off);
-        if (v === null) continue;
-        u += w * v;
+        // Dead boundaries pad with `background`, so a missing neighbour still
+        // contributes w * background (matching Python's constant pad).
+        u += w * (v === null ? grid.background : v);
       }
       const g = 2 * Math.exp(-0.5 * ((u - this.mu) / this.sigma) ** 2) - 1;
       const raw = (src[i] as number) + this.dt * g;
@@ -833,6 +847,9 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
   const p = ruleSpec as unknown as Record<string, unknown>;
   switch (kind) {
     case "life": {
+      if (states !== 2) {
+        throw new SpecError("bad_rule", "life rule requires exactly 2 states", "states");
+      }
       const rule = new LifeRule(
         { birth: p.birth as number[] | undefined, survival: p.survival as number[] | undefined },
         offsets,
@@ -840,6 +857,9 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "generations": {
+      if (states < 3) {
+        throw new SpecError("bad_rule", "generations rule requires >= 3 states", "states");
+      }
       const rule = new GenerationsRule(
         { birth: p.birth as number[] | undefined, survival: p.survival as number[] | undefined },
         states,
@@ -848,7 +868,26 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "elementary": {
-      const rule = new ElementaryRule((p.code as number) ?? 30, offsets);
+      const code = (p.code as number) ?? 30;
+      if (!Number.isInteger(code) || code < 0 || code > 255) {
+        throw new SpecError(
+          "bad_rule",
+          `elementary code ${String(code)} outside 0..255`,
+          "rule.code",
+        );
+      }
+      if (
+        offsets.length !== 2 ||
+        (offsets[0] as number[]).join(",") !== "-1" ||
+        (offsets[1] as number[]).join(",") !== "1"
+      ) {
+        throw new SpecError(
+          "bad_rule",
+          "elementary rule requires offsets exactly [(-1,), (1,)]",
+          "neighborhood",
+        );
+      }
+      const rule = new ElementaryRule(code, offsets);
       return rule;
     }
     case "totalistic": {
@@ -860,7 +899,15 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "cyclic": {
-      const rule = new CyclicRule({ threshold: p.threshold as number | undefined }, states, offsets);
+      const threshold = (p.threshold as number) ?? 1;
+      if (!Number.isInteger(threshold) || threshold < 1) {
+        throw new SpecError(
+          "bad_rule",
+          `cyclic threshold ${String(threshold)} must be an int >= 1`,
+          "rule.threshold",
+        );
+      }
+      const rule = new CyclicRule({ threshold }, states, offsets);
       return rule;
     }
     case "majority": {
@@ -868,6 +915,9 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "immigration": {
+      if (states !== 3) {
+        throw new SpecError("bad_rule", "immigration rule requires exactly 3 states", "states");
+      }
       const rule = new ImmigrationRule(
         { birth: p.birth as number[] | undefined, survival: p.survival as number[] | undefined },
         offsets,
@@ -875,6 +925,9 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "stochastic_fire": {
+      if (states !== 3) {
+        throw new SpecError("bad_rule", "stochastic_fire requires exactly 3 states", "states");
+      }
       const rule = new StochasticFireRule(
         { growth: p.growth as number | undefined, lightning: p.lightning as number | undefined },
         offsets,
@@ -882,10 +935,16 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "excitable": {
+      if (states < 3) {
+        throw new SpecError("bad_rule", "excitable rule requires >= 3 states", "states");
+      }
       const rule = new ExcitableRule({ threshold: p.threshold as number | undefined }, states, offsets);
       return rule;
     }
     case "epidemic": {
+      if (states !== 3) {
+        throw new SpecError("bad_rule", "epidemic requires exactly 3 states", "states");
+      }
       const rule = new EpidemicRule(
         { beta: p.beta as number | undefined, gamma: p.gamma as number | undefined },
         offsets,
@@ -893,6 +952,9 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "vegetation": {
+      if (states !== 2) {
+        throw new SpecError("bad_rule", "vegetation requires exactly 2 states", "states");
+      }
       const rule = new VegetationRule(
         { growth: p.growth as number | undefined, mortality: p.mortality as number | undefined, spread: p.spread as number | undefined },
         offsets,
@@ -900,8 +962,12 @@ export function buildRule(ruleSpec: RuleSpec, states: number, offsets: number[][
       return rule;
     }
     case "continuous": {
+      const sigma = (p.sigma as number) ?? 0.017;
+      if (typeof sigma !== "number" || !Number.isFinite(sigma) || sigma <= 0) {
+        throw new SpecError("bad_rule", `sigma ${String(sigma)} must be > 0`, "rule.sigma");
+      }
       const rule = new ContinuousRule(
-        { radius: p.radius as number | undefined, mu: p.mu as number | undefined, sigma: p.sigma as number | undefined, dt: p.dt as number | undefined },
+        { radius: p.radius as number | undefined, mu: p.mu as number | undefined, sigma, dt: p.dt as number | undefined },
         offsets,
       );
       return rule;

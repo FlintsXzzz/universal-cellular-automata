@@ -123,6 +123,8 @@ export interface ModelSpec {
   background: number;
   update: UpdateMode;
   rule: RuleSpec;
+  category?: string;
+  description?: string;
   initialization?: InitializationSpec;
   parameters?: Record<string, number>;
   defaultSize?: { width?: number; height?: number; depth?: number };

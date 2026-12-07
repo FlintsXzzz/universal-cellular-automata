@@ -40,6 +40,46 @@ const PATTERNS: Record<string, { cells: number[][] }> = {
   toad: toadJson,
 };
 
+function requireInt(
+  v: unknown,
+  code: string,
+  message: string,
+  path: string,
+): number {
+  if (typeof v !== "number" || !Number.isInteger(v)) {
+    throw new SpecError(code, message, path);
+  }
+  return v;
+}
+
+/** Validate ingress states before any narrowing cast (SEMANTICS 9). */
+function coerceStates(
+  data: unknown,
+  dtype: Dtype,
+  states: number,
+  path: string,
+): number[] {
+  if (!Array.isArray(data)) {
+    throw new SpecError("bad_state", "state data must be a sequence", path);
+  }
+  const upper = states - 1;
+  const out: number[] = new Array<number>(data.length);
+  for (let i = 0; i < data.length; i++) {
+    const v = data[i];
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      throw new SpecError("bad_state", "state values must be finite numbers", path);
+    }
+    if (dtype === "int32" && !Number.isInteger(v)) {
+      throw new SpecError("bad_state", "state values must be integers", path);
+    }
+    if (v < 0 || v > upper) {
+      throw new SpecError("bad_state", `state values must be in [0, ${upper}]`, path);
+    }
+    out[i] = dtype === "int32" ? Math.trunc(v) : v;
+  }
+  return out;
+}
+
 export class Simulation {
   model: ModelSpec;
   id: string;
@@ -150,7 +190,7 @@ export class Simulation {
     );
     const place = (i: number, v: number) => g.set(coordAt(this.spec.shape, i), v);
     if (kind === "empty") {
-      g.fill(0);
+      g.fill(this.spec.background);
     } else if (kind === "uniform") {
       const value = Number(resolved.value ?? 1);
       for (let i = 0; i < n; i++) place(i, value);
@@ -239,17 +279,18 @@ export class Simulation {
       }
     } else if (kind === "from_array") {
       const data = resolved.data;
-      if (!Array.isArray(data)) {
+      if (data === undefined || data === null) {
         throw new SpecError("bad_init", "from_array requires data", "initialization.data");
       }
-      if (data.length !== n) {
+      const vals = coerceStates(data, this.dtype, this.states, "initialization.data");
+      if (vals.length !== n) {
         throw new SpecError(
           "bad_init",
-          `data length ${data.length} != cell count ${n}`,
+          `data length ${vals.length} != cell count ${n}`,
           "initialization.data",
         );
       }
-      for (let i = 0; i < n; i++) place(i, Number(data[i]));
+      for (let i = 0; i < n; i++) place(i, vals[i] as number);
     } else {
       throw new SpecError(
         "bad_init",
@@ -275,6 +316,7 @@ export class Simulation {
       this.spec.boundary,
       this.spec.background,
     );
+    this.grid.fill(this.spec.background);
     this.generation = 0;
     this.history = [];
     return this;
@@ -307,14 +349,26 @@ export class Simulation {
 
   private pushHistory(): void {
     if (this.historyLimit <= 0) return;
+    // Cap retained frames by bytes as well as by count so a maximum-size grid
+    // cannot pin gigabytes of history.
+    const budgetFrames = Math.floor(
+      (256 * 1024 * 1024) / Math.max(1, this.grid.data.byteLength),
+    );
+    const limit = Math.min(this.historyLimit, budgetFrames);
+    if (limit <= 0) return;
     this.history.push(this.grid.clone());
-    if (this.history.length > this.historyLimit) {
+    while (this.history.length > limit) {
       this.history.shift();
     }
   }
 
   canStepBack(): boolean {
     return this.history.length > 0;
+  }
+
+  /** Record the current grid in history before an out-of-band edit. */
+  snapshot(): void {
+    this.pushHistory();
   }
 
   stepBack(): Simulation {
@@ -357,6 +411,8 @@ export class Simulation {
     shape: number[];
     dtype: string;
     generation: number;
+    seed: number;
+    rngState: number;
     data: number[];
   } {
     const data: number[] = new Array<number>(this.grid.data.length);
@@ -369,6 +425,8 @@ export class Simulation {
       shape: this.spec.shape.slice(),
       dtype: this.dtype,
       generation: this.generation,
+      seed: this.seed,
+      rngState: this.rng.getState(),
       data,
     };
   }
@@ -379,24 +437,58 @@ export class Simulation {
       shape: number[];
       dtype?: string;
       generation?: number;
+      seed?: number;
+      rngState?: number;
       data: number[];
     },
     model?: string | ModelSpec,
   ): Simulation {
+    // Presence-based (not `typeof`): a non-integer value must be rejected,
+    // while an absent/undefined field falls back to the default.
+    const seed =
+      payload.seed === undefined
+        ? 0
+        : requireInt(payload.seed, "bad_seed", "seed must be an int", "seed");
+    // The payload supplies the grid, so do not initialise (that would consume
+    // PRNG draws and break restoration). `rngState` wins over `seed`.
     const sim = new Simulation(model ?? payload.model ?? "game_of_life", {
       shape: payload.shape,
       initialize: false,
-      seed: 0,
+      seed,
     });
-    const data = payload.data;
-    if (data.length !== sim.grid.cellCount) {
+    if (payload.rngState !== undefined) {
+      const state = requireInt(
+        payload.rngState,
+        "bad_rng_state",
+        "rngState must be an int",
+        "rngState",
+      );
+      sim.rng.setState(state);
+    }
+    // Branch on the model's dtype, never the caller-supplied payload dtype.
+    const vals = coerceStates(payload.data, sim.dtype, sim.states, "data");
+    if (vals.length !== sim.grid.cellCount) {
       throw new SpecError("bad_state", "state length mismatch", "data");
     }
     const arr = sim.grid.data;
-    for (let i = 0; i < arr.length; i++) {
-      arr[i] = payload.dtype === "float32" ? Number(data[i]) : Math.round(Number(data[i]));
+    for (let i = 0; i < arr.length; i++) arr[i] = vals[i] as number;
+    const generation =
+      payload.generation === undefined
+        ? 0
+        : requireInt(
+            payload.generation,
+            "bad_generation",
+            "generation must be an int",
+            "generation",
+          );
+    if (generation < 0) {
+      throw new SpecError(
+        "bad_generation",
+        "generation must be non-negative",
+        "generation",
+      );
     }
-    sim.generation = payload.generation ?? 0;
+    sim.generation = generation;
     return sim;
   }
 }

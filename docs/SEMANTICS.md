@@ -344,6 +344,41 @@ consumes exactly one draw per evaluated cell. This matches the pre-drawn
 `r()` value used on the synchronous path and the per-cell draw used under
 `sequential`/`random`.
 
+### 5.12 `epidemic` — lattice SIR
+
+States `0` susceptible, `1` infectious, `2` recovered. Requires exactly 3
+states. Parameters: `beta` (infection, default `0.3`), `gamma` (recovery,
+default `0.1`).
+
+Each generation draws two full-grid arrays in row-major order **before any
+cell is written**: `r1` (recovery), then `r2` (infection) — `2 * cell_count`
+draws, independent of update mode. For a cell with `k` infectious neighbours:
+
+```
+p_infect = 1 - (1 - beta) ** k
+if state == 1: next = 2 if r1 < gamma else 1
+elif state == 0: next = 1 if r2 < p_infect else 0
+else: next = state            # recovered stays recovered
+```
+
+### 5.13 `vegetation` — binary patch occupancy
+
+States `0` empty, `1` vegetation. Requires exactly 2 states. Parameters:
+`growth` (default `0.02`), `mortality` (default `0.005`), `spread` (default
+`0.05`).
+
+Each generation draws three full-grid arrays in row-major order **before any
+cell is written**: `r1` (mortality), `r2` (growth), `r3` (spread) —
+`3 * cell_count` draws, independent of update mode. With
+`near = any neighbour == 1`:
+
+```
+if state == 1: next = 0 if r1 < mortality else 1
+else:          next = 1 if (r2 < growth or (r3 < spread and near)) else 0
+```
+
+Both rules are discrete (int32) only; float32 is reserved for `continuous`.
+
 ---
 
 ## 6. Initialization
@@ -415,6 +450,35 @@ row-major flat array. Continuous grids use `dtype: "float32"` and rounded to
 Model JSON is validated against `shared/schemas/model.schema.json` before use.
 Invalid input produces a structured error `{code, message, path}`, never a
 partially-applied model.
+
+### PRNG state and seed provenance
+
+`Simulation.to_dict()` / `toDict()` include additive `seed` and `rngState`.
+`seed` is provenance for construction/replay; it is not restored as a PRNG
+override and is not the current generator state. `rngState` is the normative
+current state: a single unsigned 32-bit integer `a` (`0 .. 0xFFFFFFFF`, wrapped
+on input) in §7's mulberry32. `get_state`/`set_state` (Python) and
+`getState`/`setState` (TypeScript) read/write it.
+
+Restoration is explicit and additive. `from_dict` / `fromDict` preserve today's
+behavior when `seed` and `rngState` are absent. When `seed` is present it sets
+construction/replay provenance; when `rngState` is present it restores the
+exact current `a` after construction. If both are present, `rngState` wins for
+continuation; `seed` is still provenance. No silent reseed. A serialized
+`rngState` restores the *next* random draw with no double-draw or skipped draw.
+
+This is not a full checkpoint. `history` is not serialized; no replay log is
+specified. `step_back` restores grid + `generation` only and does **not** rewind
+or restore PRNG state (see §4). A saved snapshot must not be described as undo,
+time travel, or full replay.
+
+`expression`'s `r()` consumes exactly one PRNG draw per evaluated cell in both
+engines; operands are evaluated eagerly (§5.11). A serialized `rngState` after
+`r()` therefore reflects every draw already consumed, including eager branches,
+and restoring it reproduces subsequent draws.
+
+No change is made to shared model schema `additionalProperties:false`; this is
+serialization-layer only.
 
 ---
 

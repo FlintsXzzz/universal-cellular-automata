@@ -26,6 +26,12 @@ from .spec import load_library, validate_model
 _PATTERNS_DIR = Path(__file__).resolve().parents[3] / "shared" / "patterns"
 
 
+def _require_int(value: Any, code: str, message: str, path: str) -> int:
+    if not isinstance(value, (int, np.integer)) or isinstance(value, (bool, np.bool_)):
+        raise SpecError(code, message, path)
+    return int(value)
+
+
 class Simulation:
     """A cellular automaton simulation.
 
@@ -79,8 +85,12 @@ class Simulation:
                     else ["depth", "height", "width"]
                 )
             )
-            shape = tuple(int(ds[k]) for k in keys)
-        self.shape = validate_shape(tuple(int(s) for s in shape), self.dimensions)
+            shape = tuple(ds[k] for k in keys)
+        try:
+            axes = tuple(int(s) for s in shape)
+        except (TypeError, ValueError) as exc:
+            raise SpecError("bad_shape", f"invalid shape {shape!r}", "shape") from exc
+        self.shape = validate_shape(axes, self.dimensions)
 
         offsets = tuple(tuple(o) for o in self.model["_offsets"])
         self.spec = GridSpec(
@@ -89,13 +99,14 @@ class Simulation:
             background=float(self.model.get("background", 0)),
             offsets=offsets,
         )
-        self.rule = build_rule(self.model["rule"], self.states)
-        self.rng = Mulberry32(seed)
+        self.rule = build_rule(self.model["rule"], self.states, offsets=offsets)
         self.seed = seed
+        self.rng = Mulberry32(seed)
         self.generation = 0
         self.grid = np.zeros(self.shape, dtype=self.dtype)
         self._history: list[np.ndarray] = []
         self.history_limit = history_limit
+        self._axis_pre: list[list[int]] | None = None
         self.last_step_ms: float = 0.0
         self._ctx: dict[str, Any] = {"generation": 0, "rng": self.rng}
         self._init_cfg = dict(self.model.get("initialization") or {"type": "empty"})
@@ -106,13 +117,46 @@ class Simulation:
     def _init_cfg_resolved(self, cfg: dict | None) -> dict:
         return dict(self._init_cfg if cfg is None else cfg)
 
+    def _coerce_states(self, data: Any, path: str) -> np.ndarray:
+        """Validate ingress states before any narrowing cast (SEMANTICS 9)."""
+        try:
+            raw = np.asarray(data)
+        except (TypeError, ValueError) as exc:
+            raise SpecError("bad_state", f"invalid state data: {exc}", path) from exc
+        if raw.ndim == 0:
+            raise SpecError("bad_state", "state data must be a sequence", path)
+        flat = raw.reshape(-1)
+        upper = self.states - 1
+        if self.dtype is np.float32:
+            if not np.issubdtype(raw.dtype, np.number):
+                raise SpecError("bad_state", "state values must be numbers", path)
+            values = flat.astype(np.float64, copy=False)
+            if not np.all(np.isfinite(values)):
+                raise SpecError("bad_state", "state values must be finite", path)
+            if np.any(values < 0) or np.any(values > upper):
+                raise SpecError(
+                    "bad_state", f"state values must be in [0, {upper}]", path
+                )
+            return values.astype(np.float32)
+        if np.issubdtype(raw.dtype, np.floating):
+            if not np.all(np.isfinite(flat)) or np.any(flat != np.floor(flat)):
+                raise SpecError("bad_state", "state values must be integers", path)
+        elif not (
+            np.issubdtype(raw.dtype, np.integer) or np.issubdtype(raw.dtype, np.bool_)
+        ):
+            raise SpecError("bad_state", "state values must be integers", path)
+        values = flat.astype(np.int64, copy=False)
+        if np.any(values < 0) or np.any(values > upper):
+            raise SpecError("bad_state", f"state values must be in [0, {upper}]", path)
+        return values.astype(np.int32)
+
     def initialize(self, cfg: dict | None = None) -> "Simulation":
         cfg = self._init_cfg_resolved(cfg)
         kind = cfg.get("type", "empty")
         n = self.spec.cell_count
         g = np.zeros(self.shape, dtype=self.dtype)
         if kind == "empty":
-            pass
+            g[...] = self.spec.background
         elif kind == "uniform":
             g[...] = cfg.get("value", 1)
         elif kind == "random":
@@ -154,7 +198,7 @@ class Simulation:
                 raise SpecError(
                     "bad_init", "from_array requires data", "initialization.data"
                 )
-            arr = np.asarray(data, dtype=self.dtype)
+            arr = self._coerce_states(data, "initialization.data")
             if arr.size != n:
                 raise SpecError(
                     "bad_init",
@@ -229,8 +273,14 @@ class Simulation:
     def _push_history(self) -> None:
         if self.history_limit <= 0:
             return
+        # History is a convenience, not a reason to exhaust memory: cap the
+        # number of retained frames by a byte budget as well as by count.
+        budget_frames = (256 * 1024 * 1024) // max(1, self.grid.nbytes)
+        limit = min(self.history_limit, budget_frames)
+        if limit <= 0:
+            return
         self._history.append(self.grid.copy())
-        if len(self._history) > self.history_limit:
+        while len(self._history) > limit:
             self._history.pop(0)
 
     def can_step_back(self) -> bool:
@@ -257,10 +307,12 @@ class Simulation:
         # Padded positions that alias each canonical cell. Every alias must be
         # updated on write so later cells see immediate visibility through the
         # boundary halo (periodic/reflective/clamp).
-        axis_pre = [
-            axis_preimages(int(shape[a]), pads[a][0], self.spec.boundary)
-            for a in range(self.dimensions)
-        ]
+        if self._axis_pre is None:
+            self._axis_pre = [
+                axis_preimages(int(shape[a]), pads[a][0], self.spec.boundary)
+                for a in range(self.dimensions)
+            ]
+        axis_pre = self._axis_pre
         if order == "random":
             perm = list(range(n))
             # Fisher-Yates, descending, using the deterministic PRNG.
@@ -314,10 +366,13 @@ class Simulation:
     def statistics(self) -> dict:
         flat = self.grid.reshape(-1)
         if self.dtype is np.float32:
-            pop = int(np.count_nonzero(flat > 0.5))
-            counts = [pop, int(flat.size - pop)]
+            pop = int(np.count_nonzero(flat != 0))
+            counts = [int(flat.size - pop), pop]
         else:
-            counts = [int(np.count_nonzero(flat == s)) for s in range(self.states)]
+            counts_arr = np.bincount(
+                flat.astype(np.int64, copy=False), minlength=self.states
+            )[: self.states]
+            counts = [int(c) for c in counts_arr]
             pop = int(flat.size - counts[0])
         total = flat.size
         ent = 0.0
@@ -340,6 +395,8 @@ class Simulation:
             "shape": list(self.shape),
             "dtype": self.model["dtype"],
             "generation": self.generation,
+            "seed": self.seed,
+            "rngState": self.rng.get_state(),
             "data": [
                 round(float(v), 6) if self.dtype is np.float32 else int(v)
                 for v in self.grid.reshape(-1)
@@ -348,12 +405,40 @@ class Simulation:
 
     @classmethod
     def from_dict(cls, payload: dict, model: str | dict | None = None) -> "Simulation":
-        sim = cls(model or payload["model"], tuple(payload["shape"]))
-        arr = np.asarray(payload["data"], dtype=sim.dtype)
+        seed = _require_int(
+            payload.get("seed", 0), "bad_seed", "seed must be an int", "seed"
+        )
+        # The payload supplies the grid: constructing with initialisation would
+        # consume PRNG draws and break seed-only restoration.
+        sim = cls(
+            model or payload["model"],
+            tuple(payload["shape"]),
+            seed=seed,
+            initialize=False,
+        )
+        if "rngState" in payload:
+            state = _require_int(
+                payload["rngState"],
+                "bad_rng_state",
+                "rngState must be an int",
+                "rngState",
+            )
+            sim.rng.set_state(state)
+        arr = sim._coerce_states(payload["data"], "data")
         if arr.size != sim.spec.cell_count:
             raise SpecError("bad_state", "state length mismatch", "data")
         sim.grid = arr.reshape(sim.shape)
-        sim.generation = int(payload.get("generation", 0))
+        generation = _require_int(
+            payload.get("generation", 0),
+            "bad_generation",
+            "generation must be an int",
+            "generation",
+        )
+        if generation < 0:
+            raise SpecError(
+                "bad_generation", "generation must be non-negative", "generation"
+            )
+        sim.generation = generation
         return sim
 
     def save(self, path: str | Path) -> None:

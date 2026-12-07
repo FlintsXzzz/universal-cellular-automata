@@ -5,6 +5,7 @@ Implements docs/SEMANTICS.md sections 1-3.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Iterable, Sequence
 
@@ -33,6 +34,22 @@ def _lex_key(offset: tuple[int, ...]) -> tuple[int, ...]:
     return tuple(offset)
 
 
+def _l1_ball_count(dimensions: int, radius: int) -> int:
+    """Number of lattice points with ``sum(|x_i|) <= radius`` (including 0)."""
+    ways = [0] * (radius + 1)
+    ways[0] = 1
+    for _ in range(dimensions):
+        nxt = [0] * (radius + 1)
+        for s, w in enumerate(ways):
+            if not w:
+                continue
+            nxt[s] += w  # x = 0
+            for k in range(1, radius - s + 1):
+                nxt[s + k] += 2 * w  # x = +/- k
+        ways = nxt
+    return sum(ways)
+
+
 def expand_offsets(
     dimensions: int,
     ntype: str,
@@ -58,7 +75,22 @@ def expand_offsets(
             )
         out: list[tuple[int, ...]] = []
         for o in offsets:
-            o = tuple(int(v) for v in o)
+            try:
+                components = tuple(o)
+            except TypeError as exc:
+                raise SpecError(
+                    "bad_neighborhood",
+                    f"offset {o!r} is not a sequence",
+                    "neighborhood.offsets",
+                ) from exc
+            for v in components:
+                if not isinstance(v, int) or isinstance(v, bool):
+                    raise SpecError(
+                        "bad_neighborhood",
+                        f"offset component {v!r} must be an integer",
+                        "neighborhood.offsets",
+                    )
+            o = components
             if len(o) != dimensions:
                 raise SpecError(
                     "bad_neighborhood",
@@ -90,6 +122,24 @@ def expand_offsets(
     if radius < 1:
         raise SpecError(
             "bad_neighborhood", "radius must be >= 1", "neighborhood.radius"
+        )
+    if radius > 64:
+        raise SpecError(
+            "too_many_offsets",
+            f"radius {radius} exceeds the maximum 64",
+            "neighborhood.radius",
+        )
+    # Count before enumerating: a large radius must fail fast, not allocate.
+    predicted = (
+        (2 * radius + 1) ** dimensions - 1
+        if ntype == "moore"
+        else _l1_ball_count(dimensions, radius) - 1
+    )
+    if predicted > MAX_OFFSETS:
+        raise SpecError(
+            "too_many_offsets",
+            f"{predicted} > {MAX_OFFSETS}",
+            "neighborhood",
         )
 
     ranges = [range(-radius, radius + 1)] * dimensions
@@ -152,26 +202,22 @@ def axis_preimages(size: int, pad: int, boundary: str) -> list[list[int]]:
     """
     if boundary not in _PAD_MODE:
         raise SpecError("bad_boundary", f"unknown boundary {boundary!r}", "boundary")
-    out: list[list[int]] = []
-    for i in range(size):
-        positions: list[int] = []
-        for q in range(-pad, size + pad):
-            if boundary == "periodic":
-                r = q % size
-            elif boundary == "reflective":
-                qq = q
-                while qq < 0 or qq >= size:
-                    qq = -qq - 1 if qq < 0 else 2 * size - qq - 1
-                r = qq
-            elif boundary == "clamp":
-                r = 0 if q < 0 else (size - 1 if q >= size else q)
-            else:  # dead: the halo is constant background, never written
-                if q < 0 or q >= size:
-                    continue
-                r = q
-            if r == i:
-                positions.append(q + pad)
-        out.append(positions)
+    out: list[list[int]] = [[] for _ in range(size)]
+    for q in range(-pad, size + pad):
+        if boundary == "periodic":
+            r = q % size
+        elif boundary == "reflective":
+            qq = q
+            while qq < 0 or qq >= size:
+                qq = -qq - 1 if qq < 0 else 2 * size - qq - 1
+            r = qq
+        elif boundary == "clamp":
+            r = 0 if q < 0 else (size - 1 if q >= size else q)
+        else:  # dead: the halo is constant background, never written
+            if q < 0 or q >= size:
+                continue
+            r = q
+        out[r].append(q + pad)
     return out
 
 
@@ -208,7 +254,21 @@ def pad_grid(grid: np.ndarray, spec: GridSpec) -> np.ndarray:
     if all(p == (0, 0) for p in pads):
         return grid
     if mode == "constant":
-        return np.pad(grid, pads, mode="constant", constant_values=spec.background)
+        bg = spec.background
+        if np.issubdtype(grid.dtype, np.integer):
+            if not isinstance(bg, (int, float, np.integer, np.floating)):
+                raise SpecError(
+                    "bad_background", "background must be a number", "background"
+                )
+            bgf = float(bg)
+            if not math.isfinite(bgf) or not bgf.is_integer():
+                raise SpecError(
+                    "bad_background",
+                    "background must be an integer for integer grids",
+                    "background",
+                )
+            bg = int(bgf)
+        return np.pad(grid, pads, mode="constant", constant_values=bg)
     return np.pad(grid, pads, mode=mode)
 
 
@@ -235,27 +295,31 @@ def accumulate_counts(
     """
     pads = spec.pad_width()
     shape = spec.shape
+    # Never truncate the first view: float grids must keep their fractional
+    # values when accumulating (the contract's accumulator is result_type).
+    acc_dtype = np.result_type(padded.dtype, np.int32)
     acc = None
     if mask_values is None:
         for off in spec.offsets:
             view = shifted_slices(padded, off, pads, shape)
-            acc = view.astype(np.int32, copy=True) if acc is None else acc + view
+            acc = view.astype(acc_dtype, copy=True) if acc is None else acc + view
     else:
         vals = sorted(set(mask_values))
+        acc_dtype = np.result_type(np.bool_, np.int32)
         # Build a boolean mask of "is one of vals" once, then sum views.
         if len(vals) == 1:
             target = vals[0]
             b = padded == target
             for off in spec.offsets:
                 view = shifted_slices(b, off, pads, shape)
-                acc = view.astype(np.int32, copy=True) if acc is None else acc + view
+                acc = view.astype(acc_dtype, copy=True) if acc is None else acc + view
         else:
             b = np.isin(padded, vals)
             for off in spec.offsets:
                 view = shifted_slices(b, off, pads, shape)
-                acc = view.astype(np.int32, copy=True) if acc is None else acc + view
+                acc = view.astype(acc_dtype, copy=True) if acc is None else acc + view
     if acc is None:
-        return np.zeros(shape, dtype=np.int32)
+        return np.zeros(shape, dtype=acc_dtype)
     return acc
 
 

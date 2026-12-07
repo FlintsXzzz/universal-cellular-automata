@@ -76,16 +76,18 @@ def test_python_matches_reference(case):
 
 def test_fixture_inventory_is_stable():
     assert len(CASES) == 190
-    assert len(EXPECTED_BY_ID) == 187
+    assert len(EXPECTED_BY_ID) == 185
     assert len(UNSUPPORTED) == 0
-    assert len(OUT_OF_CONTRACT) == 3
+    assert len(OUT_OF_CONTRACT) == 5
     assert {c["id"] for c in CASES} == set(EXPECTED_BY_ID) | set(OUT_OF_CONTRACT)
     # Every initialization case records the oracle's PRNG draw count.
     init_cases = [c for c in CASES if c["category"] == "initialization"]
     assert len(init_cases) == 21
     assert sum(1 for c in EXPECTED["cases"] if "draws" in c) == 18
-    # Both engines validate every model embedded in the cases.
+    # Both engines validate every in-contract model embedded in the cases.
     for case in CASES:
+        if case["id"] in OUT_OF_CONTRACT or case["id"] in UNSUPPORTED:
+            continue
         Simulation(case["model"], shape=tuple(case["shape"]), initialize=False)
 
 

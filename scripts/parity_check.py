@@ -5,7 +5,10 @@ Usage:
                                    [--ts-out ts.json] [--only id ...]
 
 Exit code 0 when every case is EXACT (int) or within tolerance (float) across
-the engines that support it; 1 when a divergence or engine error is found.
+all three oracles, or explicitly UNSUPPORTED; 1 on any divergence or error.
+A reference exception is always an ERROR, never two-engine agreement. For
+initialization cases the engines' post-init PRNG state is also checked against
+a local generator advanced by the oracle's draw count.
 """
 
 from __future__ import annotations
@@ -170,17 +173,35 @@ def compare(
                 d["b_engine"] = bn
                 row["divergences"][f"{an}_vs_{bn}"] = d
 
-        if "python" in row["errors"] or "typescript" in row["errors"]:
+        # The initialization oracle also reports how many PRNG draws the
+        # configuration consumes. Check the engines' post-initialization state
+        # against a local Mulberry32 advanced by exactly that many draws; an
+        # agreeing grid with the wrong draw count would diverge on the next
+        # stochastic step.
+        if case.get("init") is not None and "error" not in rf and "draws" in rf:
+            draws = int(rf["draws"])
+            row["draws"] = draws
+            expected = ref.Rng(int(case["seed"]))
+            for _ in range(draws):
+                expected.random()
+            for name, res in (("python", py), ("typescript", ts)):
+                if "error" in res:
+                    continue
+                actual = res.get("rngState")
+                if actual != expected.a:
+                    row["divergences"][f"{name}_rng_state"] = {
+                        "kind": "rng_state",
+                        "draws": draws,
+                        "expected": expected.a,
+                        "actual": actual,
+                    }
+
+        if row["errors"]:
             row["status"] = "ERROR"
         elif row["divergences"]:
             row["status"] = "DIVERGENT"
         else:
             row["status"] = "TOLERANCE" if tol else "EXACT"
-            if "reference" in row["errors"]:
-                row["note"] = (
-                    "reference does not implement this rule; two-way "
-                    "Python<->TypeScript comparison only"
-                )
         rows.append(row)
     return rows
 

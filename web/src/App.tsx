@@ -3,7 +3,7 @@
  * Composes the canvas, transport, and panels around the simulation engine.
  */
 
-import { useState } from "react";
+import { Component, useState, type ReactNode } from "react";
 import { loadLibrary } from "./simulation/spec";
 import { useSimulation } from "./hooks/useSimulation";
 import { useViewport } from "./hooks/useViewport";
@@ -21,6 +21,37 @@ import type { PaletteMode } from "./rendering/palette";
 import type { ModelSpec } from "./simulation/types";
 
 const LIBRARY = loadLibrary();
+
+class ErrorBoundary extends Component<
+  { children: ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="error-inline" style={{ margin: 16 }}>
+          <div>
+            <span className="code">error[ui]</span> {this.state.error.message}
+          </div>
+          <button
+            className="ghost"
+            style={{ marginTop: 8 }}
+            onClick={() => this.setState({ error: null })}
+          >
+            Reset UI
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 export function App() {
   const [currentModelId, setCurrentModelId] = useState<string>("game_of_life");
@@ -60,6 +91,14 @@ export function App() {
     setModelKey((k) => k + 1);
   };
 
+  // Rule-editor / import loads replace the live simulation without rebuilding
+  // it from the library, so keep the picker's selected id in sync.
+  const loadModel = (m: string | ModelSpec) => {
+    controls.loadModel(m);
+    setCurrentModelId(typeof m === "string" ? m : m.id);
+  };
+  const editorControls = { ...controls, loadModel };
+
   return (
     <div className="page">
       <header className="header">
@@ -78,6 +117,7 @@ export function App() {
         </div>
       </header>
 
+      <ErrorBoundary>
       <div className="work">
         <div className="canvas-column">
           <div className="canvas-frame">
@@ -94,10 +134,14 @@ export function App() {
             )}
           </div>
           <div className="control-row" style={{ gap: 10, alignItems: "center" }}>
-            <label style={{ fontSize: 11, color: "#94a3b8", margin: 0 }}>
+            <label
+              htmlFor="view-mode"
+              style={{ fontSize: 11, color: "#94a3b8", margin: 0 }}
+            >
               view mode
             </label>
             <select
+              id="view-mode"
               value={mode}
               onChange={(e) => setMode((e.target.value as PaletteMode))}
               style={{
@@ -136,7 +180,7 @@ export function App() {
         {/* portrait: panels stack under the canvas */}
         <div className="panels">
           <ModelPicker onLoad={selectModel} currentId={currentModelId} />
-          {sim && <RuleEditor controls={controls} />}
+          {sim && <RuleEditor controls={editorControls} />}
           {sim && (
             <StatisticsPanel stats={controls.stats} sim={sim} cellCount={sim.grid.cellCount} />
           )}
@@ -147,10 +191,11 @@ export function App() {
               transform={viewport.transform}
               canvasW={canvasSize.w || 600}
               canvasH={canvasSize.h || 400}
+              onPlace={controls.placePattern}
             />
           )}
           {currentModel && <ExperimentPanel currentModel={currentModel} />}
-          <ImportExport controls={controls} />
+          <ImportExport controls={editorControls} />
           {sim && <Inspector sim={sim} selected={viewport.selected} />}
         </div>
 
@@ -159,7 +204,7 @@ export function App() {
           <div className="rail-header">Controls</div>
           <div className="panel-body" style={{ flex: 1, minHeight: 0 }}>
             <ModelPicker onLoad={selectModel} currentId={currentModelId} />
-            {sim && <RuleEditor controls={controls} />}
+            {sim && <RuleEditor controls={editorControls} />}
             {sim && (
               <StatisticsPanel stats={controls.stats} sim={sim} cellCount={sim.grid.cellCount} />
             )}
@@ -170,14 +215,16 @@ export function App() {
                 transform={viewport.transform}
                 canvasW={canvasSize.w || 600}
                 canvasH={canvasSize.h || 400}
+                onPlace={controls.placePattern}
               />
             )}
             {currentModel && <ExperimentPanel currentModel={currentModel} />}
-            <ImportExport controls={controls} />
+            <ImportExport controls={editorControls} />
             {sim && <Inspector sim={sim} selected={viewport.selected} />}
           </div>
         </aside>
       </div>
+      </ErrorBoundary>
     </div>
   );
 }

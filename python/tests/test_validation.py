@@ -170,3 +170,145 @@ def test_validate_model_does_not_mutate_input():
     snapshot = json.dumps(m, sort_keys=True)
     validate_model(m)
     assert json.dumps(m, sort_keys=True) == snapshot
+
+
+# ------------------------------------------------------- parameter validation
+def _with_rule(base_id: str, **rule):
+    m = json.loads(json.dumps(LIB[base_id]))
+    m["rule"] = dict(rule)
+    return m
+
+
+@pytest.mark.parametrize(
+    "model_id,states",
+    [("immigration", 2), ("forest_fire", 2), ("epidemic_sir", 4)],
+)
+def test_three_state_rules_require_exactly_three_states(model_id, states):
+    m = base()
+    m["states"] = states
+    m["rule"] = json.loads(json.dumps(LIB[model_id]["rule"]))
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "states"
+
+
+def test_vegetation_requires_two_states():
+    m = json.loads(json.dumps(LIB["vegetation"]))
+    m["states"] = 3
+    with pytest.raises(SpecError):
+        validate_model(m)
+
+
+def test_excitable_requires_at_least_three_states():
+    m = json.loads(json.dumps(LIB["excitable_media"]))
+    m["states"] = 2
+    with pytest.raises(SpecError):
+        validate_model(m)
+
+
+def test_elementary_code_and_offsets_are_checked_at_validation():
+    m = json.loads(json.dumps(LIB["rule30"]))
+    m["rule"]["code"] = 256
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "rule.code"
+
+    m = json.loads(json.dumps(LIB["rule30"]))
+    m["neighborhood"] = {"type": "custom", "offsets": [[-2], [1]]}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "neighborhood.offsets"
+
+
+def test_cyclic_threshold_and_continuous_sigma_are_checked():
+    m = _with_rule("cyclic", type="cyclic", threshold=0)
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "rule.threshold"
+
+    m = json.loads(json.dumps(LIB["lenia"]))
+    m["rule"]["sigma"] = 0
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "rule.sigma"
+
+
+def test_expression_source_is_parsed_at_validation():
+    m = _with_rule("game_of_life", type="expression", source="bogus(1)")
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_expression"
+
+
+def test_continuous_requires_float32_and_synchronous_update():
+    m = json.loads(json.dumps(LIB["lenia"]))
+    m["dtype"] = "int32"
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "dtype"
+
+    m = json.loads(json.dumps(LIB["lenia"]))
+    m["update"] = "sequential"
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "update"
+
+    with pytest.raises(SpecError):
+        Simulation(m, shape=(4, 4))
+
+
+def test_discrete_rule_rejects_float32_dtype():
+    m = json.loads(json.dumps(LIB["game_of_life"]))
+    m["dtype"] = "float32"
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "dtype"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("dimensions", 2.0),
+        ("states", 3.0),
+        ("defaultSize", {"width": 10.5, "height": 8}),
+    ],
+)
+def test_non_integer_fields_are_rejected(field, value):
+    m = base()
+    m[field] = value
+    with pytest.raises(SpecError):
+        validate_model(m)
+
+
+def test_non_integer_neighborhood_parts_are_rejected():
+    m = base()
+    m["neighborhood"] = {"type": "moore", "radius": 1.5}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "neighborhood.radius"
+
+    m = json.loads(json.dumps(LIB["rule30"]))
+    m["neighborhood"] = {"type": "custom", "offsets": [[-1.5], [1]]}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "neighborhood.offsets"
+
+
+def test_non_integral_background_rejected_for_int32():
+    m = base()
+    m["background"] = 0.5
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_background"
+
+    m = json.loads(json.dumps(LIB["lenia"]))
+    m["background"] = 0.5
+    assert validate_model(m)["background"] == 0.5
+
+
+def test_duplicate_model_id_in_library_raises(tmp_path):
+    for filename in ("a.json", "b.json"):
+        (tmp_path / filename).write_text(json.dumps(base()))
+    with pytest.raises(SpecError) as ei:
+        load_library(tmp_path)
+    assert ei.value.code == "duplicate_model"
