@@ -26,7 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "python"))
 
-import parity_check  # noqa: E402
+from parity_evidence import evaluate, summarize  # noqa: E402
+from parity_runners import default_runners  # noqa: E402
 
 CASES = ROOT / "shared" / "parity" / "cases.json"
 OUT = ROOT / "docs" / "research" / "PARITY_MATRIX.json"
@@ -91,10 +92,8 @@ def main(argv: list[str]) -> int:
         out_path = Path(argv[argv.index("--out") + 1])
     check = "--check" in argv
     cases = json.loads(CASES.read_text())["cases"]
-    python = parity_check.run_python(cases, None)
-    reference = parity_check.run_reference(cases, None)
-    typescript = parity_check.run_typescript(CASES, None)
-    rows = parity_check.compare(cases, python, typescript, reference)
+    rows = evaluate(cases, default_runners(CASES))
+    counts = summarize(rows)
     by_id = {c["id"]: c for c in cases}
 
     matrix_rows = []
@@ -126,7 +125,6 @@ def main(argv: list[str]) -> int:
             }
         )
 
-    counts = Counter(r["status"] for r in matrix_rows)
     by_rule = Counter(r["rule"] for r in matrix_rows)
     by_dim = Counter(str(r["dimension"]) for r in matrix_rows)
     by_update = Counter(r["update_mode"] for r in matrix_rows)

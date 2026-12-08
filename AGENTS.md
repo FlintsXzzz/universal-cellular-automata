@@ -71,8 +71,8 @@ check: expect mtime changes, never content changes.
 - PRNG draw order and count are contract. Offsets are lexicographic. JavaScript
   needs floored modulo.
 - Every rule has a synchronous path and a per-cell path; change both.
-- `python/tests/conftest.py` puts the repo root and `python/` on `sys.path`; run
-  pytest from `python/`.
+- `python/tests/conftest.py` puts the repo root, `python/` and `scripts/` on
+  `sys.path`; run pytest from `python/`.
 - No GPU, single-threaded; worker offload is designed but not implemented; the
   studio renders 3D grids as 2D slices.
 - Some docs are stale (test counts, status tables). The tree and a fresh run are

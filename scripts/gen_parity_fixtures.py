@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import parity_cases  # noqa: E402
-import parity_check  # noqa: E402
+import parity_runners  # noqa: E402
 import reference_impl  # noqa: E402
 
 OUT_DIR = ROOT / "shared" / "parity"
@@ -45,7 +45,7 @@ def build() -> tuple[dict, dict]:
             out_of_contract.append({"id": case["id"], "reason": case["unsupported"]})
             continue
         try:
-            result = parity_check.run_reference_raw(case)
+            result = parity_runners.run_reference_raw(case)
         except Exception as exc:  # noqa: BLE001
             unsupported.append({"id": case["id"], "error": str(exc)})
             continue

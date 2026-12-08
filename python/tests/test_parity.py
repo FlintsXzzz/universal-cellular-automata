@@ -18,7 +18,7 @@ import pytest
 
 from uca_engine.core import Simulation
 from uca_engine.core.grid import axis_preimages
-from scripts.parity_run import flat, run_case
+from parity_run import flat, run_case
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / "shared" / "parity" / "cases.json").read_text())["cases"]

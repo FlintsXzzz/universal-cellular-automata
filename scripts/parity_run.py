@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import TypedDict
 
 import numpy as np
 
@@ -24,14 +23,7 @@ if __name__ == "__main__":
     sys.path.insert(0, str(ROOT / "python"))
 
 from uca_engine.core.simulation import Simulation  # noqa: E402
-
-
-class CaseResult(TypedDict, total=False):
-    frames: list
-    generation: int
-    rngState: int
-    error: str
-    unsupported: str
+from parity_model import CaseResult  # noqa: E402
 
 
 def flat(sim: Simulation) -> list[int] | list[float]:
