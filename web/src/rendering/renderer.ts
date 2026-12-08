@@ -39,6 +39,7 @@ export function renderGrid(
   dpr: number,
   opts: PaintOptions,
 ): void {
+  const dims = grid.dims;
   const { rows, cols } = sliceDims(grid);
   const scale = Math.max(1, dpr);
   const sx = transform.scale * scale;
@@ -68,10 +69,17 @@ export function renderGrid(
       const x1 = Math.floor(ox + (col + 1) * sx);
       if (x1 <= x0 || x0 >= extentW) continue;
       const xEnd = Math.min(x1, extentW);
-      const c = stateColor(grid.get([row, col]), opts.nStates, opts.mode);
+      // Grid.get takes one coordinate per dimension; 3D grids paint the z=0 slice.
+      const value =
+        dims === 1
+          ? grid.get([col])
+          : dims === 2
+            ? grid.get([row, col])
+            : grid.get([0, row, col]);
+      const c = stateColor(value, opts.nStates, opts.mode);
       const pixel = (c.a << 24) | (c.b << 16) | (c.g << 8) | c.r;
       for (let yy = y0; yy < yEnd; yy++) {
-        const base = yy * extentW + x0;
+        const base = yy * extentW;
         for (let xx = x0; xx < xEnd; xx++) {
           buf[base + xx] = pixel;
         }

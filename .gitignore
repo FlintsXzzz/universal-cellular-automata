@@ -28,5 +28,10 @@ web/node_modules/
 # Windows alternate-data-stream sidecars
 *:Zone.Identifier
 
+# Coverage artifacts
+.coverage
+.coverage.*
+htmlcov/
+
 # Parity/fixture scratch
 /tmp/
