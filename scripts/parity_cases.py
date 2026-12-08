@@ -934,6 +934,141 @@ def build_cases() -> list[dict]:
             )
         )
 
+    # ------------------------------- targeted boundary/update/dimension gaps (V3)
+    # Rule families that the earlier matrix never exercised with a given
+    # boundary, update mode or dimension (audit finding C4).
+    for cid, model, shape, gens, seed in [
+        (
+            "gap-clamp-elementary-rule30",
+            variant("rule30", boundary="clamp"),
+            [12],
+            5,
+            1301,
+        ),
+        (
+            "gap-clamp-elementary-rule110",
+            variant("rule110", boundary="clamp"),
+            [12],
+            5,
+            1303,
+        ),
+        (
+            "gap-clamp-generations",
+            variant("brians_brain", boundary="clamp"),
+            [8, 8],
+            5,
+            1307,
+        ),
+        (
+            "gap-clamp-generations-seq",
+            variant("brians_brain", boundary="clamp", update="sequential"),
+            [8, 8],
+            5,
+            1309,
+        ),
+        (
+            "gap-reflective-generations",
+            variant("brians_brain", boundary="reflective"),
+            [8, 8],
+            5,
+            1311,
+        ),
+        (
+            "gap-seq-immigration-dead",
+            variant("immigration", update="sequential"),
+            [8, 8],
+            4,
+            1313,
+        ),
+        (
+            "gap-seq-immigration-periodic",
+            variant("immigration", update="sequential", boundary="periodic"),
+            [8, 8],
+            4,
+            1317,
+        ),
+        (
+            "gap-random-majority-dead",
+            variant("majority", update="random"),
+            [8, 8],
+            4,
+            1319,
+        ),
+        (
+            "gap-random-majority-clamp",
+            variant("majority", update="random", boundary="clamp"),
+            [8, 8],
+            4,
+            1321,
+        ),
+        (
+            "gap-3d-generations-dead",
+            v3("brians_brain", [3, 4, 4], boundary="dead"),
+            [3, 4, 4],
+            4,
+            1327,
+        ),
+        (
+            "gap-3d-generations-periodic",
+            v3("brians_brain", [3, 4, 4], boundary="periodic"),
+            [3, 4, 4],
+            4,
+            1329,
+        ),
+    ]:
+        cases.append(make_case(cid, model, shape, gens, seed, category="gap"))
+
+    cases.append(
+        expr_case(
+            "gap-clamp-expression",
+            "if(n >= 2, 1, s)",
+            [8, 8],
+            "synchronous",
+            boundary="clamp",
+        )
+    )
+    cases.append(
+        expr_case(
+            "gap-reflective-expression",
+            "if(n >= 2, 1, s)",
+            [8, 8],
+            "synchronous",
+            boundary="reflective",
+        )
+    )
+    cases.append(
+        expr_case(
+            "gap-reflective-expression-seq",
+            "if(n >= 2, 1, s)",
+            [8, 8],
+            "sequential",
+            boundary="reflective",
+        )
+    )
+    cases.append(
+        expr_case(
+            "gap-clamp-expression-random",
+            "if(n >= 2, 1, s)",
+            [8, 8],
+            "random",
+            boundary="clamp",
+        )
+    )
+    cases.append(
+        expr_case(
+            "gap-3d-expression", "if(z == 1 and y == 2, 1, 0)", [3, 4, 4], "synchronous"
+        )
+    )
+    cases.append(
+        expr_case(
+            "gap-3d-expression-periodic",
+            "if(z == 1 and y == 2, 1, 0)",
+            [3, 4, 4],
+            "synchronous",
+            boundary="periodic",
+        )
+    )
+
     # ------------------------------------------------------- history / reset parity
     # These are not frame comparisons; they are recorded metadata checks.
     return cases

@@ -70,8 +70,8 @@ function maxDelta(a: number[], b: number[]): number {
 
 describe("cross-engine parity (reference-backed cases)", () => {
   it("fixture inventory is stable", () => {
-    expect(CASES.length).toBe(190);
-    expect(EXPECTED.cases.length).toBe(185);
+    expect(CASES.length).toBe(207);
+    expect(EXPECTED.cases.length).toBe(202);
     expect(EXPECTED.unsupported.length).toBe(0);
     expect(OUT_OF_CONTRACT.size).toBe(5);
     expect(EXPECTED.cases.filter((c) => c.draws !== undefined).length).toBe(18);
@@ -87,6 +87,9 @@ describe("cross-engine parity (reference-backed cases)", () => {
       expect(want!.frames.length).toBe(c.init ? 1 : c.generations);
       if (c.dtype === "float32") {
         for (let gen = 0; gen < got.length; gen++) {
+          expect((got[gen] as number[]).length).toBe(
+            (want!.frames[gen] as number[]).length,
+          );
           const delta = maxDelta(got[gen] as number[], want!.frames[gen] as number[]);
           expect(delta, `generation ${gen}: max |Δ| ${delta}`).toBeLessThanOrEqual(TOL);
         }
@@ -100,7 +103,7 @@ describe("cross-engine parity (reference-backed cases)", () => {
 describe("expression parity coverage (reference-backed)", () => {
   it("all expression cases are reference-backed", () => {
     const expr = CASES.filter((c) => c.rule === "expression");
-    expect(expr.length).toBe(27);
+    expect(expr.length).toBe(33);
     for (const c of expr) expect(UNSUPPORTED.has(c.id)).toBe(false);
   });
 

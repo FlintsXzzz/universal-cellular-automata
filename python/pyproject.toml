@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "uca-engine"
 version = "1.0.0"
 description = "Universal Cellular Automata Simulation Engine"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]

@@ -115,7 +115,7 @@ npm test          # vitest run
 npm run typecheck # tsc --noEmit
 ```
 
-Expected: `307 passed` (13 test files). `npm run typecheck` should print nothing
+Expected: `328 passed` (13 test files). `npm run typecheck` should print nothing
 (success). The fixtures test (`tests/fixtures.test.ts`) is the web-side conformance
 gate: it replays all 38 shared fixtures against the TypeScript engine.
 

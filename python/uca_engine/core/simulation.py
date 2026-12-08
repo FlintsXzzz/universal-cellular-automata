@@ -174,6 +174,12 @@ class Simulation:
                 vals = np.where(r2 < density, vals, 0).astype(self.dtype)
             g[...] = vals
         elif kind == "noise":
+            if self.dtype is not np.float32:
+                raise SpecError(
+                    "bad_init",
+                    "noise initialization requires a float32 model",
+                    "initialization",
+                )
             amp = float(cfg.get("amplitude", 0.5))
             g[...] = (self.rng.randoms(n).reshape(self.shape) * amp).astype(self.dtype)
         elif kind == "centered":

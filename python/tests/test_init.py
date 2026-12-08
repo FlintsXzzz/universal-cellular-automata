@@ -137,6 +137,8 @@ def test_centered_and_pattern_dimension_guards():
     assert ei.value.path == "initialization"
     with pytest.raises(SpecError):
         sim.initialize({"type": "pattern", "name": "glider"})
+    with pytest.raises(SpecError):
+        sim.initialize({"type": "noise"})  # float32 only
 
     # 1D centered remains in contract (the reference supports it).
     m1 = {**model, "dimensions": 1}

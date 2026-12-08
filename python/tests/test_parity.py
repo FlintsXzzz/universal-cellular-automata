@@ -75,8 +75,8 @@ def test_python_matches_reference(case):
 
 
 def test_fixture_inventory_is_stable():
-    assert len(CASES) == 190
-    assert len(EXPECTED_BY_ID) == 185
+    assert len(CASES) == 207
+    assert len(EXPECTED_BY_ID) == 202
     assert len(UNSUPPORTED) == 0
     assert len(OUT_OF_CONTRACT) == 5
     assert {c["id"] for c in CASES} == set(EXPECTED_BY_ID) | set(OUT_OF_CONTRACT)

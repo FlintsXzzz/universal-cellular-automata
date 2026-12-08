@@ -193,6 +193,7 @@ describe("initialization dimension guards", () => {
       SpecError,
     );
     expect(() => sim.initialize({ type: "pattern", name: "glider" })).toThrow(SpecError);
+    expect(() => sim.initialize({ type: "noise" })).toThrow(SpecError);
   });
 });
 

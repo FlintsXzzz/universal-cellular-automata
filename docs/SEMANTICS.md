@@ -479,7 +479,7 @@ continuation; `seed` is still provenance. No silent reseed. A serialized
 
 This is not a full checkpoint. `history` is not serialized; no replay log is
 specified. `step_back` restores grid + `generation` only and does **not** rewind
-or restore PRNG state (see §4). A saved snapshot must not be described as undo,
+or restore PRNG state. A saved snapshot must not be described as undo,
 time travel, or full replay.
 
 `expression`'s `r()` consumes exactly one PRNG draw per evaluated cell in both

@@ -223,6 +223,13 @@ export class Simulation {
         place(i, keep[i] ? vals[i] : 0);
       }
     } else if (kind === "noise") {
+      if (this.dtype !== "float32") {
+        throw new SpecError(
+          "bad_init",
+          "noise initialization requires a float32 model",
+          "initialization",
+        );
+      }
       const amp = Number(resolved.amplitude ?? 0.5);
       const rng = this.rng;
       for (let i = 0; i < n; i++) {

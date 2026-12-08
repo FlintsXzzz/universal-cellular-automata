@@ -111,8 +111,8 @@ glider gun. Each is verified by both cell count and behaviour (periods, translat
 ## Tests
 
 ```bash
-cd python && .venv/bin/python -m pytest -q          # 483 passed, 5 skipped
-cd web    && npx vitest run                          # 307 passed
+cd python && .venv/bin/python -m pytest -q          # 504 passed, 5 skipped
+cd web    && npx vitest run                          # 328 passed
 ```
 
 The fixtures are the gate: `shared/fixtures/` holds generation-by-generation grids

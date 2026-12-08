@@ -23,46 +23,46 @@
     }
   },
   "summary": {
-    "cases": 190,
+    "cases": 207,
     "counts": {
-      "EXACT": 172,
+      "EXACT": 189,
       "TOLERANCE": 13,
       "UNSUPPORTED": 5
     },
     "by_rule": {
       "continuous": 13,
       "cyclic": 14,
-      "elementary": 17,
+      "elementary": 19,
       "epidemic": 7,
       "excitable": 5,
-      "expression": 27,
-      "generations": 12,
-      "immigration": 5,
+      "expression": 33,
+      "generations": 17,
+      "immigration": 7,
       "life": 52,
-      "majority": 9,
+      "majority": 11,
       "stochastic_fire": 10,
       "totalistic": 12,
       "vegetation": 7
     },
     "by_dimension": {
-      "1": 19,
-      "2": 158,
-      "3": 13
+      "1": 21,
+      "2": 169,
+      "3": 17
     },
     "by_update_mode": {
-      "random": 35,
-      "sequential": 37,
-      "synchronous": 118
+      "random": 38,
+      "sequential": 41,
+      "synchronous": 128
     },
     "by_dtype": {
       "float32": 15,
-      "int32": 175
+      "int32": 192
     },
     "by_boundary": {
-      "clamp": 8,
-      "dead": 98,
-      "periodic": 76,
-      "reflective": 8
+      "clamp": 15,
+      "dead": 101,
+      "periodic": 80,
+      "reflective": 11
     }
   },
   "known_limitations": [
@@ -4056,6 +4056,365 @@
       "test_id": "python/tests/test_parity.py::test_python_matches_reference[init-unsupported-3d-pattern]",
       "web_test_id": "web/tests/parity.test.ts::matches the reference [init-unsupported-3d-pattern]",
       "evidence": "out of normative contract: patterns are defined only for 2D grids"
+    },
+    {
+      "id": "gap-clamp-elementary-rule30",
+      "category": "gap",
+      "rule": "elementary",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        12
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-clamp-elementary-rule30]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-clamp-elementary-rule30]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "gap-clamp-elementary-rule110",
+      "category": "gap",
+      "rule": "elementary",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 1,
+      "shape": [
+        12
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-clamp-elementary-rule110]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-clamp-elementary-rule110]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "gap-clamp-generations",
+      "category": "gap",
+      "rule": "generations",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-clamp-generations]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-clamp-generations]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "gap-clamp-generations-seq",
+      "category": "gap",
+      "rule": "generations",
+      "boundary": "clamp",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-clamp-generations-seq]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-clamp-generations-seq]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "gap-reflective-generations",
+      "category": "gap",
+      "rule": "generations",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 5,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-reflective-generations]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-reflective-generations]",
+      "evidence": "three-way byte-exact agreement over 5 generations"
+    },
+    {
+      "id": "gap-seq-immigration-dead",
+      "category": "gap",
+      "rule": "immigration",
+      "boundary": "dead",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-seq-immigration-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-seq-immigration-dead]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-seq-immigration-periodic",
+      "category": "gap",
+      "rule": "immigration",
+      "boundary": "periodic",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-seq-immigration-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-seq-immigration-periodic]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-random-majority-dead",
+      "category": "gap",
+      "rule": "majority",
+      "boundary": "periodic",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-random-majority-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-random-majority-dead]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-random-majority-clamp",
+      "category": "gap",
+      "rule": "majority",
+      "boundary": "clamp",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-random-majority-clamp]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-random-majority-clamp]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-3d-generations-dead",
+      "category": "gap",
+      "rule": "generations",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        3,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-3d-generations-dead]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-3d-generations-dead]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-3d-generations-periodic",
+      "category": "gap",
+      "rule": "generations",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        3,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-3d-generations-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-3d-generations-periodic]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-clamp-expression",
+      "category": "expression",
+      "rule": "expression",
+      "boundary": "clamp",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-clamp-expression]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-clamp-expression]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-reflective-expression",
+      "category": "expression",
+      "rule": "expression",
+      "boundary": "reflective",
+      "update_mode": "synchronous",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-reflective-expression]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-reflective-expression]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-reflective-expression-seq",
+      "category": "expression",
+      "rule": "expression",
+      "boundary": "reflective",
+      "update_mode": "sequential",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-reflective-expression-seq]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-reflective-expression-seq]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-clamp-expression-random",
+      "category": "expression",
+      "rule": "expression",
+      "boundary": "clamp",
+      "update_mode": "random",
+      "dimension": 2,
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-clamp-expression-random]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-clamp-expression-random]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-3d-expression",
+      "category": "expression",
+      "rule": "expression",
+      "boundary": "dead",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        3,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-3d-expression]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-3d-expression]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
+    },
+    {
+      "id": "gap-3d-expression-periodic",
+      "category": "expression",
+      "rule": "expression",
+      "boundary": "periodic",
+      "update_mode": "synchronous",
+      "dimension": 3,
+      "shape": [
+        3,
+        4,
+        4
+      ],
+      "dtype": "int32",
+      "generations": 4,
+      "comparison": "three_way",
+      "tolerance": 0.0,
+      "status": "EXACT",
+      "init_type": null,
+      "test_id": "python/tests/test_parity.py::test_python_matches_reference[gap-3d-expression-periodic]",
+      "web_test_id": "web/tests/parity.test.ts::matches the reference [gap-3d-expression-periodic]",
+      "evidence": "three-way byte-exact agreement over 4 generations"
     }
   ]
 }
