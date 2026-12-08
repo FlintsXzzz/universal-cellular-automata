@@ -3,7 +3,7 @@
  * Composes the canvas, transport, and panels around the simulation engine.
  */
 
-import { Component, useState, type ReactNode } from "react";
+import { Component, useCallback, useState, type ReactNode } from "react";
 import { loadLibrary } from "./simulation/spec";
 import { useSimulation } from "./hooks/useSimulation";
 import { useViewport } from "./hooks/useViewport";
@@ -59,6 +59,9 @@ export function App() {
   const [mode, setMode] = useState<PaletteMode>("state");
   const [gridlines, setGridlines] = useState(false);
   const [canvasSize, setCanvasSize] = useState({ w: 0, h: 0 });
+  const handleCanvasSize = useCallback((w: number, h: number) => {
+    setCanvasSize((prev) => (prev.w === w && prev.h === h ? prev : { w, h }));
+  }, []);
 
   const controls = useSimulation({ model: currentModelId, key: modelKey });
   const sim = controls.sim;
@@ -127,7 +130,7 @@ export function App() {
                 viewport={viewport}
                 mode={mode}
                 gridlines={gridlines}
-                onSize={(w, h) => setCanvasSize({ w, h })}
+                onSize={handleCanvasSize}
               />
             ) : (
               <div className="empty-canvas">Loading simulation…</div>

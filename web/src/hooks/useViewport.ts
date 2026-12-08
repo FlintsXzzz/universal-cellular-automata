@@ -11,6 +11,9 @@ import { useCallback, useRef, useState } from "react";
 import { Transform, fitTransform, pan, screenToCell, zoomAt } from "../rendering/viewport";
 import type { ViewportSpec } from "../rendering/viewport";
 
+// Stable default so the returned callbacks do not change identity every render.
+const EMPTY_SPEC: ViewportSpec = {};
+
 interface PointerEntry {
   id: number;
   sx: number; // screen x (css px, relative to canvas)
@@ -49,7 +52,7 @@ export interface ViewportControls {
 export function useViewport(
   cols: number,
   rows: number,
-  spec: ViewportSpec = {},
+  spec: ViewportSpec = EMPTY_SPEC,
 ): ViewportControls {
   const [transform, setTransform] = useState<Transform>({
     scale: 1,

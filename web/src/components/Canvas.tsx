@@ -42,7 +42,7 @@ export function Canvas({ sim, viewport, mode, gridlines, onSize }: CanvasProps) 
     const r = sim.grid.dims >= 2 ? sim.grid.shape[0] : 1;
     viewport.fit(cssW, cssH, c, r);
     onSize(cssW, cssH);
-  }, [sim, viewport, onSize]);
+  }, [sim, viewport.fit, onSize]);
 
   useEffect(() => {
     resize();
