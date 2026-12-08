@@ -36,7 +36,7 @@ Environment discovery, repo structure, normative semantics document.
 - 13 rule classes, each with `step_sync()` and `cell_value()`.
 - Expression parser and NumPy evaluator.
 - `Simulation` with init/reset/clear/randomize/step/step_back/run/statistics/IO.
-- **Artifact:** a working engine, `504 passed, 5 skipped`.
+- **Artifact:** a working engine, `523 passed, 5 skipped`.
 
 ## M4 — Independent reference + fixtures ✅
 
@@ -69,7 +69,7 @@ packaging.
 - Cross-platform fixture agreement report.
 - Measured performance (no GPU claims; measure before optimising).
 - `README.md`, `CHANGELOG.md`, `DELIVERY_REPORT.md`, user guides.
-- **Milestone status (2026-12-08):** Python **504 passed, 5 skipped**, web **340 passed**, tsc clean, Vite build deterministic, fixture regeneration byte-identical, three-way parity green. Counts are current measurements; re-run `scripts/verify.sh` for the full gate. See `docs/DELIVERY_REPORT.md`, `docs/PERFORMANCE.md`, `CHANGELOG.md`.
+- **Milestone status (2026-12-08):** Python **523 passed, 5 skipped**, web **372 passed**, tsc clean, Vite build deterministic, fixture regeneration byte-identical, three-way parity green. Counts are current measurements; re-run `scripts/verify.sh` for the full gate. See `docs/DELIVERY_REPORT.md`, `docs/PERFORMANCE.md`, `CHANGELOG.md`.
 
 ## Post-1.0 backlog (not started, listed for honesty)
 

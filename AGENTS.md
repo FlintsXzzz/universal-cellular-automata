@@ -24,7 +24,7 @@ Python (`cd python`, use `.venv/bin/…`; venv is `python/.venv`, not repo root)
 ```bash
 # setup: repo venv is uv-created and has NO pip inside. `viz`=matplotlib; numpy>=1.26; py>=3.12
 uv pip install --python .venv/bin/python -e '.[viz]'        # current repo venv; or fresh `python3 -m venv .venv` + `.venv/bin/pip install -e '.[viz]'` (README)
-.venv/bin/python -m pytest -q                               # full suite (504 passed, 5 skipped)
+.venv/bin/python -m pytest -q                               # full suite (523 passed, 5 skipped)
 .venv/bin/python -m pytest -q tests/test_semantics.py       # single file
 .venv/bin/python -m pytest -q tests/test_semantics.py -k name # single test
 # CLI verified as `python -m uca_engine.cli` (what verify.sh uses); `uca` script exists only after editable install
@@ -38,7 +38,7 @@ Web (`cd web`):
 npm install
 npm run dev          # vite, http://localhost:5173
 npm run typecheck    # tsc --noEmit   (also `npx tsc --noEmit`)
-npx vitest run                         # full (340 passed)
+npx vitest run                         # full (372 passed)
 npx vitest run tests/simulation.test.ts # single file
 npm run build        # vite build
 ```

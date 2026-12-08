@@ -137,6 +137,197 @@ function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+function checkRuleStates(ruleType: string, states: number): void {
+  if (ruleType === "life" && states !== 2) {
+    throw new SpecError("bad_model", "life rule requires states == 2", "states");
+  }
+  if (ruleType === "generations" && states < 3) {
+    throw new SpecError("bad_model", "generations rule requires states >= 3", "states");
+  }
+  if (
+    (ruleType === "immigration" ||
+      ruleType === "stochastic_fire" ||
+      ruleType === "epidemic") &&
+    states !== 3
+  ) {
+    throw new SpecError(
+      "bad_model",
+      `${ruleType} rule requires states == 3`,
+      "states",
+    );
+  }
+  if (ruleType === "vegetation" && states !== 2) {
+    throw new SpecError("bad_model", "vegetation rule requires states == 2", "states");
+  }
+  if (ruleType === "excitable" && states < 3) {
+    throw new SpecError("bad_model", "excitable rule requires states >= 3", "states");
+  }
+}
+
+function checkElementaryRule(
+  ruleType: string,
+  rule: Record<string, unknown>,
+  dimensions: Dimensions,
+  states: number,
+  offsets: number[][],
+): void {
+  if (ruleType !== "elementary") return;
+  if (dimensions !== 1 || states !== 2) {
+    throw new SpecError(
+      "bad_model",
+      "elementary rule requires dimensions == 1 and states == 2",
+      "rule",
+    );
+  }
+  if (
+    offsets.length !== 2 ||
+    (offsets[0] as number[]).join(",") !== "-1" ||
+    (offsets[1] as number[]).join(",") !== "1"
+  ) {
+    throw new SpecError(
+      "bad_neighborhood",
+      "elementary rule requires offsets exactly [(-1,), (1,)]",
+      "neighborhood.offsets",
+    );
+  }
+  const code = rule.code === undefined ? 30 : rule.code;
+  if (typeof code !== "number" || !Number.isInteger(code) || code < 0 || code > 255) {
+    throw new SpecError(
+      "bad_rule",
+      `elementary code ${String(code)} outside 0..255`,
+      "rule.code",
+    );
+  }
+}
+
+function checkCyclicRule(ruleType: string, rule: Record<string, unknown>): void {
+  if (ruleType !== "cyclic") return;
+  const threshold = rule.threshold === undefined ? 1 : rule.threshold;
+  if (
+    typeof threshold !== "number" ||
+    !Number.isInteger(threshold) ||
+    threshold < 1
+  ) {
+    throw new SpecError(
+      "bad_rule",
+      `cyclic threshold ${String(threshold)} must be an int >= 1`,
+      "rule.threshold",
+    );
+  }
+}
+
+function checkContinuousRule(
+  ruleType: string,
+  rule: Record<string, unknown>,
+  dtype: Dtype,
+  update: UpdateMode,
+  offsets: number[][],
+  dimensions: Dimensions,
+): void {
+  if (ruleType !== "continuous") return;
+  if (dtype !== "float32") {
+    throw new SpecError("bad_model", "continuous rule requires dtype float32", "dtype");
+  }
+  if (update !== "synchronous") {
+    throw new SpecError(
+      "bad_model",
+      "continuous rule requires synchronous update",
+      "update",
+    );
+  }
+  const sigma = rule.sigma === undefined ? 0.017 : rule.sigma;
+  if (typeof sigma !== "number" || !Number.isFinite(sigma) || sigma <= 0) {
+    throw new SpecError("bad_rule", `sigma ${String(sigma)} must be > 0`, "rule.sigma");
+  }
+  const kernelRadius = rule.radius === undefined ? 13 : rule.radius;
+  if (
+    typeof kernelRadius !== "number" ||
+    !Number.isFinite(kernelRadius) ||
+    kernelRadius <= 0 ||
+    kernelRadius > 64
+  ) {
+    throw new SpecError(
+      "bad_rule",
+      `continuous radius ${String(kernelRadius)} must be in (0, 64]`,
+      "rule.radius",
+    );
+  }
+  // The kernel is sampled on the model's neighbourhood offsets (§5.10), so
+  // the neighbourhood must cover the whole Euclidean ball |d| <= R.
+  const present = new Set(offsets.map((o) => o.join(",")));
+  const reach = Math.ceil(kernelRadius);
+  const findMissing = (prefix: number[]): number[] | null => {
+    if (prefix.length === dimensions) {
+      if (prefix.every((v) => v === 0)) return null;
+      const norm = Math.sqrt(prefix.reduce((s, v) => s + v * v, 0));
+      if (norm <= kernelRadius && !present.has(prefix.join(","))) return prefix;
+      return null;
+    }
+    for (let v = -reach; v <= reach; v++) {
+      const hit = findMissing([...prefix, v]);
+      if (hit) return hit;
+    }
+    return null;
+  };
+  const missing = findMissing([]);
+  if (missing) {
+    throw new SpecError(
+      "bad_rule",
+      `continuous kernel requires the neighbourhood to cover every |d| <= ${kernelRadius}; missing ${JSON.stringify(missing)}`,
+      "neighborhood",
+    );
+  }
+}
+
+function checkDtypeForRule(ruleType: string, dtype: Dtype): void {
+  if (ruleType !== "continuous" && dtype !== "int32") {
+    throw new SpecError("bad_model", `${ruleType} rule requires dtype int32`, "dtype");
+  }
+}
+
+function checkTotalisticRule(
+  ruleType: string,
+  rule: Record<string, unknown>,
+  states: number,
+  offsets: number[][],
+): void {
+  if (ruleType !== "totalistic") return;
+  const table = rule.table;
+  if (!Array.isArray(table) || table.length === 0) {
+    throw new SpecError("bad_rule", "totalistic rule requires a table", "rule.table");
+  }
+  for (const v of table) {
+    if (typeof v !== "number" || !Number.isInteger(v)) {
+      throw new SpecError(
+        "bad_rule",
+        "totalistic table must contain integers",
+        "rule.table",
+      );
+    }
+  }
+  const span = states - 1;
+  const expected = offsets.length * span + 1 + (rule.include_center ? span : 0);
+  if (table.length !== expected) {
+    throw new SpecError(
+      "bad_rule",
+      `totalistic table has ${table.length} entries, expected ${expected}`,
+      "rule.table",
+    );
+  }
+}
+
+function checkExpressionRule(
+  ruleType: string,
+  rule: Record<string, unknown>,
+): void {
+  if (ruleType !== "expression") return;
+  const src = rule.source ?? rule.expression;
+  if (typeof src !== "string" || src.trim().length === 0) {
+    throw new SpecError("bad_rule", "expression rule requires 'source'", "rule.source");
+  }
+  compileExpression(src);
+}
+
 export function validateModel(raw: unknown): ModelSpec {
   if (!isPlainObject(raw)) {
     throw new SpecError("bad_model", "model must be a JSON object", "");
@@ -321,161 +512,14 @@ export function validateModel(raw: unknown): ModelSpec {
 
   // Per-rule contract checks live here so both engines reject invalid models
   // at load time, not just when a rule happens to be instantiated.
-  if (ruleType === "life" && states !== 2) {
-    throw new SpecError("bad_model", "life rule requires states == 2", "states");
-  }
-  if (ruleType === "generations" && states < 3) {
-    throw new SpecError(
-      "bad_model",
-      "generations rule requires states >= 3",
-      "states",
-    );
-  }
-  if (
-    (ruleType === "immigration" ||
-      ruleType === "stochastic_fire" ||
-      ruleType === "epidemic") &&
-    states !== 3
-  ) {
-    throw new SpecError("bad_model", `${ruleType} rule requires states == 3`, "states");
-  }
-  if (ruleType === "vegetation" && states !== 2) {
-    throw new SpecError("bad_model", "vegetation rule requires states == 2", "states");
-  }
-  if (ruleType === "excitable" && states < 3) {
-    throw new SpecError("bad_model", "excitable rule requires states >= 3", "states");
-  }
+  checkRuleStates(ruleType, states);
 
-  if (ruleType === "elementary") {
-    if (dimensions !== 1 || states !== 2) {
-      throw new SpecError(
-        "bad_model",
-        "elementary rule requires dimensions == 1 and states == 2",
-        "rule",
-      );
-    }
-    if (
-      offsets.length !== 2 ||
-      (offsets[0] as number[]).join(",") !== "-1" ||
-      (offsets[1] as number[]).join(",") !== "1"
-    ) {
-      throw new SpecError(
-        "bad_neighborhood",
-        "elementary rule requires offsets exactly [(-1,), (1,)]",
-        "neighborhood.offsets",
-      );
-    }
-    const code = rule.code === undefined ? 30 : rule.code;
-    if (typeof code !== "number" || !Number.isInteger(code) || code < 0 || code > 255) {
-      throw new SpecError(
-        "bad_rule",
-        `elementary code ${String(code)} outside 0..255`,
-        "rule.code",
-      );
-    }
-  }
-  if (ruleType === "cyclic") {
-    const threshold = rule.threshold === undefined ? 1 : rule.threshold;
-    if (
-      typeof threshold !== "number" ||
-      !Number.isInteger(threshold) ||
-      threshold < 1
-    ) {
-      throw new SpecError(
-        "bad_rule",
-        `cyclic threshold ${String(threshold)} must be an int >= 1`,
-        "rule.threshold",
-      );
-    }
-  }
-  if (ruleType === "continuous") {
-    if (dtype !== "float32") {
-      throw new SpecError("bad_model", "continuous rule requires dtype float32", "dtype");
-    }
-    if (update !== "synchronous") {
-      throw new SpecError(
-        "bad_model",
-        "continuous rule requires synchronous update",
-        "update",
-      );
-    }
-    const sigma = rule.sigma === undefined ? 0.017 : rule.sigma;
-    if (typeof sigma !== "number" || !Number.isFinite(sigma) || sigma <= 0) {
-      throw new SpecError("bad_rule", `sigma ${String(sigma)} must be > 0`, "rule.sigma");
-    }
-    const kernelRadius = rule.radius === undefined ? 13 : rule.radius;
-    if (
-      typeof kernelRadius !== "number" ||
-      !Number.isFinite(kernelRadius) ||
-      kernelRadius <= 0 ||
-      kernelRadius > 64
-    ) {
-      throw new SpecError(
-        "bad_rule",
-        `continuous radius ${String(kernelRadius)} must be in (0, 64]`,
-        "rule.radius",
-      );
-    }
-    // The kernel is sampled on the model's neighbourhood offsets (§5.10), so
-    // the neighbourhood must cover the whole Euclidean ball |d| <= R.
-    const present = new Set(offsets.map((o) => o.join(",")));
-    const reach = Math.ceil(kernelRadius);
-    const findMissing = (prefix: number[]): number[] | null => {
-      if (prefix.length === dimensions) {
-        if (prefix.every((v) => v === 0)) return null;
-        const norm = Math.sqrt(prefix.reduce((s, v) => s + v * v, 0));
-        if (norm <= kernelRadius && !present.has(prefix.join(","))) return prefix;
-        return null;
-      }
-      for (let v = -reach; v <= reach; v++) {
-        const hit = findMissing([...prefix, v]);
-        if (hit) return hit;
-      }
-      return null;
-    };
-    const missing = findMissing([]);
-    if (missing) {
-      throw new SpecError(
-        "bad_rule",
-        `continuous kernel requires the neighbourhood to cover every |d| <= ${kernelRadius}; missing ${JSON.stringify(missing)}`,
-        "neighborhood",
-      );
-    }
-  } else if (dtype !== "int32") {
-    throw new SpecError("bad_model", `${ruleType} rule requires dtype int32`, "dtype");
-  }
-  if (ruleType === "totalistic") {
-    const table = rule.table;
-    if (!Array.isArray(table) || table.length === 0) {
-      throw new SpecError("bad_rule", "totalistic rule requires a table", "rule.table");
-    }
-    for (const v of table) {
-      if (typeof v !== "number" || !Number.isInteger(v)) {
-        throw new SpecError(
-          "bad_rule",
-          "totalistic table must contain integers",
-          "rule.table",
-        );
-      }
-    }
-    const span = states - 1;
-    const expected =
-      offsets.length * span + 1 + (rule.include_center ? span : 0);
-    if (table.length !== expected) {
-      throw new SpecError(
-        "bad_rule",
-        `totalistic table has ${table.length} entries, expected ${expected}`,
-        "rule.table",
-      );
-    }
-  }
-  if (ruleType === "expression") {
-    const src = rule.source ?? rule.expression;
-    if (typeof src !== "string" || src.trim().length === 0) {
-      throw new SpecError("bad_rule", "expression rule requires 'source'", "rule.source");
-    }
-    compileExpression(src);
-  }
+  checkElementaryRule(ruleType, rule, dimensions, states, offsets);
+  checkCyclicRule(ruleType, rule);
+  checkContinuousRule(ruleType, rule, dtype, update, offsets, dimensions);
+  checkDtypeForRule(ruleType, dtype);
+  checkTotalisticRule(ruleType, rule, states, offsets);
+  checkExpressionRule(ruleType, rule);
 
   const bgRaw = model.background === undefined ? 0 : model.background;
   if (typeof bgRaw !== "number") {

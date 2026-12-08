@@ -91,7 +91,7 @@ cd web
 npm install
 npm run dev       # http://localhost:5173
 npm run build
-npm test          # 340 passed
+npm test          # 372 passed
 npm run typecheck # tsc --noEmit, no output on success
 ```
 
