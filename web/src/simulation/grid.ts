@@ -270,10 +270,22 @@ export function neighborValues(
   boundary: BoundaryType,
   background: number,
 ): number[] {
+  return neighborValuesInto(grid, coord, offsets, boundary, background, []);
+}
+
+/** ``neighborValues`` into a caller-owned buffer (reused across cells). */
+export function neighborValuesInto(
+  grid: Grid,
+  coord: number[],
+  offsets: number[][],
+  boundary: BoundaryType,
+  background: number,
+  out: number[],
+): number[] {
   const shape = grid.shape;
   const dims = shape.length;
   const data = grid.data;
-  const out: number[] = [];
+  out.length = 0;
   for (const off of offsets) {
     // Accumulate the row-major flat index directly: no per-neighbour array.
     let flat = 0;

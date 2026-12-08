@@ -41,6 +41,9 @@ export function renderGrid(
 ): void {
   const dims = grid.dims;
   const { rows, cols } = sliceDims(grid);
+  // Row stride for the painted 2D slice: 1D is a row, 2D rows are width-wide,
+  // 3D paints the z=0 slice so a row is width-wide as well.
+  const rowStride = dims === 1 ? 1 : dims === 2 ? grid.shape[1] : grid.shape[2];
   const scale = Math.max(1, dpr);
   const sx = transform.scale * scale;
   const ox = transform.offsetX * scale;
@@ -69,13 +72,8 @@ export function renderGrid(
       const x1 = Math.floor(ox + (col + 1) * sx);
       if (x1 <= x0 || x0 >= extentW) continue;
       const xEnd = Math.min(x1, extentW);
-      // Grid.get takes one coordinate per dimension; 3D grids paint the z=0 slice.
-      const value =
-        dims === 1
-          ? grid.get([col])
-          : dims === 2
-            ? grid.get([row, col])
-            : grid.get([0, row, col]);
+      // Direct flat read: 1D is a row, otherwise row-major on the painted slice.
+      const value = grid.data[dims === 1 ? col : row * rowStride + col] as number;
       const c = stateColor(value, opts.nStates, opts.mode);
       const pixel = (c.a << 24) | (c.b << 16) | (c.g << 8) | c.r;
       for (let yy = y0; yy < yEnd; yy++) {

@@ -1,10 +1,9 @@
 import { Mulberry32 } from "./rng";
 import type { EvalContext } from "./types";
 import { SpecError } from "./grid";
-import type { BoundaryType } from "./types";
 import type { ExpressionEnv } from "./expression";
 import { compileExpression } from "./expression";
-import { Grid, coordAt, neighborValues } from "./grid";
+import { Grid, neighborValues, neighborValuesInto } from "./grid";
 import type { RuleSpec } from "./types";
 
 export interface Rule {
@@ -48,36 +47,77 @@ function anyEqual(nbrs: number[], v: number): boolean {
   return false;
 }
 
-function resolveCell(p: number, n: number, boundary: BoundaryType): number | null {
-  if (boundary === "periodic") return ((p % n) + n) % n;
-  if (boundary === "dead") return p >= 0 && p < n ? p : null;
-  if (boundary === "reflective") {
-    let q = p;
-    while (q < 0 || q >= n) {
-      if (q < 0) q = -q - 1;
-      else q = 2 * n - q - 1;
-    }
-    return q;
-  }
-  return p < 0 ? 0 : p > n - 1 ? n - 1 : p;
-}
-
-function readNeighbor(
+/** Flat-index neighbour read for weighted accumulation (continuous rules). */
+function readNeighborFlat(
   grid: Grid,
   coord: number[],
   off: number[],
 ): number | null {
   const shape = grid.shape;
-  // Accumulate the row-major flat index directly: no per-neighbour array.
   let flat = 0;
   let stride = 1;
   for (let a = shape.length - 1; a >= 0; a--) {
-    const resolved = resolveCell(coord[a] + (off[a] ?? 0), shape[a], grid.boundary);
-    if (resolved === null) return null;
+    const p = coord[a] + (off[a] ?? 0);
+    const n = shape[a];
+    let resolved: number;
+    if (grid.boundary === "periodic") resolved = ((p % n) + n) % n;
+    else if (grid.boundary === "dead") {
+      if (p < 0 || p >= n) return null;
+      resolved = p;
+    } else if (grid.boundary === "reflective") {
+      let q = p;
+      while (q < 0 || q >= n) q = q < 0 ? -q - 1 : 2 * n - q - 1;
+      resolved = q;
+    } else resolved = p < 0 ? 0 : p > n - 1 ? n - 1 : p;
     flat += resolved * stride;
-    stride *= shape[a];
+    stride *= n;
   }
   return grid.data[flat] as number;
+}
+
+function coordAtInto(shape: number[], i: number, out: number[]): number[] {
+  const dims = shape.length;
+  if (dims === 1) {
+    out[0] = i;
+    return out;
+  }
+  if (dims === 2) {
+    out[0] = Math.floor(i / shape[1]);
+    out[1] = i % shape[1];
+    return out;
+  }
+  const h = shape[1];
+  const w = shape[2];
+  const wh = h * w;
+  out[0] = Math.floor(i / wh);
+  out[1] = Math.floor((i % wh) / w);
+  out[2] = i % w;
+  return out;
+}
+
+/**
+ * One synchronous generation: the shared skeleton every rule used to repeat.
+ * The coordinate array and neighbour buffer are allocated once per step, not
+ * once per cell.
+ */
+function stepCells(
+  grid: Grid,
+  offsets: number[][],
+  apply: (state: number, nbrs: number[], i: number, coord: number[]) => number,
+): Grid {
+  const out = grid.clone();
+  const dst = out.data;
+  const n = grid.cellCount;
+  const shape = grid.shape;
+  const coord = new Array<number>(shape.length);
+  const nbrs: number[] = [];
+  for (let i = 0; i < n; i++) {
+    coordAtInto(shape, i, coord);
+    const state = grid.data[i] as number;
+    neighborValuesInto(grid, coord, offsets, grid.boundary, grid.background, nbrs);
+    dst[i] = apply(state, nbrs, i, coord);
+  }
+  return out;
 }
 
 export class LifeRule implements Rule {
@@ -92,19 +132,12 @@ export class LifeRule implements Rule {
     this.survival = sortedUnique(params.survival ?? [2, 3]);
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+  stepSync(grid: Grid): Grid {
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       const cnt = countEqual(nbrs, 1);
       const next = state === 1 ? includes(this.survival, cnt) : includes(this.birth, cnt);
-      out.data[i] = next ? 1 : 0;
-    }
-    return out;
+      return next ? 1 : 0;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -137,27 +170,17 @@ export class GenerationsRule implements Rule {
     this.dying = states - 1;
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+  stepSync(grid: Grid): Grid {
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       let live = 0;
       for (const v of nbrs) {
         if (v !== 0 && v !== this.dying) live += 1;
       }
-      let next: number;
-      if (state === this.dying) next = 0;
-      else if (state !== 0 && includes(this.survival, live)) next = state;
-      else if (state === 0 && includes(this.birth, live)) next = 1;
-      else if (state !== 0) next = state + 1;
-      else next = 0;
-      out.data[i] = next;
-    }
-    return out;
+      if (state === this.dying) return 0;
+      if (state !== 0 && includes(this.survival, live)) return state;
+      if (state === 0 && includes(this.birth, live)) return 1;
+      return state !== 0 ? state + 1 : 0;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -188,18 +211,11 @@ export class ElementaryRule implements Rule {
     this.code = code;
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+  stepSync(grid: Grid): Grid {
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       const idx = (nbrs[0] << 2) | (state << 1) | nbrs[1];
-      out.data[i] = (this.code >> idx) & 1;
-    }
-    return out;
+      return (this.code >> idx) & 1;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -252,23 +268,15 @@ export class TotalisticRule implements Rule {
     this.table = raw.slice();
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
+  stepSync(grid: Grid): Grid {
     const t = this.table;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       let s = sumValues(nbrs);
       if (this.includeCenter) s += state;
       // Sums can be negative at a dead boundary (negative offsets); clamp to
       // the table's lower bound instead of indexing with -1 (SEMANTICS 5.4).
-      const idx = Math.max(0, Math.min(s, t.length - 1));
-      out.data[i] = t[idx];
-    }
-    return out;
+      return t[Math.max(0, Math.min(s, t.length - 1))];
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -296,20 +304,12 @@ export class CyclicRule implements Rule {
     this.states = states;
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
+  stepSync(grid: Grid): Grid {
     const states = this.states;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       const nxt = (state + 1) % states;
-      const cnt = countEqual(nbrs, nxt);
-      out.data[i] = cnt >= this.threshold ? nxt : state;
-    }
-    return out;
+      return countEqual(nbrs, nxt) >= this.threshold ? nxt : state;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -334,15 +334,9 @@ export class MajorityRule implements Rule {
     this.states = states;
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
+  stepSync(grid: Grid): Grid {
     const nOff = this.offsets.length;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       let bestCount = 0;
       let bestState = state;
       for (let s = 0; s < this.states; s++) {
@@ -352,10 +346,8 @@ export class MajorityRule implements Rule {
           bestState = s;
         }
       }
-      const strict = bestCount * 2 > nOff;
-      out.data[i] = strict ? bestState : state;
-    }
-    return out;
+      return bestCount * 2 > nOff ? bestState : state;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -393,14 +385,8 @@ export class ImmigrationRule implements Rule {
     this.survival = sortedUnique(params.survival ?? [2, 3]);
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
+  stepSync(grid: Grid): Grid {
+    return stepCells(grid, this.offsets, (state, nbrs) => {
       let nLive = 0;
       let c1 = 0;
       let c2 = 0;
@@ -409,17 +395,10 @@ export class ImmigrationRule implements Rule {
         if (v === 1) c1 += 1;
         if (v === 2) c2 += 1;
       }
-      let next: number;
-      if (state !== 0) {
-        next = includes(this.survival, nLive) ? state : 0;
-      } else if (includes(this.birth, nLive)) {
-        next = c1 > c2 ? 1 : c2 > c1 ? 2 : 0;
-      } else {
-        next = 0;
-      }
-      out.data[i] = next;
-    }
-    return out;
+      if (state !== 0) return includes(this.survival, nLive) ? state : 0;
+      if (!includes(this.birth, nLive)) return 0;
+      return c1 > c2 ? 1 : c2 > c1 ? 2 : 0;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -470,25 +449,13 @@ export class StochasticFireRule implements Rule {
   }
 
   stepSync(grid: Grid, ctx: EvalContext): Grid {
-    const out = grid.clone();
-    const n = grid.cellCount;
     const r1 = ctx.r1 as number[];
     const r2 = ctx.r2 as number[];
-    const offsets = this.offsets;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, offsets, grid.boundary, grid.background);
-      let next: number;
-      if (state === 2) next = 0;
-      else if (state === 1) {
-        next = anyEqual(nbrs, 2) || r1[i] < this.lightning ? 2 : 1;
-      } else {
-        next = r2[i] < this.growth ? 1 : 0;
-      }
-      out.data[i] = next;
-    }
-    return out;
+    return stepCells(grid, this.offsets, (state, nbrs, i) => {
+      if (state === 2) return 0;
+      if (state === 1) return anyEqual(nbrs, 2) || r1[i] < this.lightning ? 2 : 1;
+      return r2[i] < this.growth ? 1 : 0;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], _rng: Mulberry32, ctx: EvalContext): number {
@@ -516,26 +483,13 @@ export class ExcitableRule implements Rule {
     this.states = states;
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
+  stepSync(grid: Grid): Grid {
     const last = this.states - 1;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
-      let next: number;
-      if (state === 0) {
-        next = countEqual(nbrs, 1) >= this.threshold ? 1 : 0;
-      } else if (state === last) {
-        next = 0;
-      } else {
-        next = state + 1;
-      }
-      out.data[i] = next;
-    }
-    return out;
+    return stepCells(grid, this.offsets, (state, nbrs) => {
+      if (state === 0) return countEqual(nbrs, 1) >= this.threshold ? 1 : 0;
+      if (state === last) return 0;
+      return state + 1;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {
@@ -576,29 +530,18 @@ export class EpidemicRule implements Rule {
   }
 
   stepSync(grid: Grid, ctx: EvalContext): Grid {
-    const out = grid.clone();
-    const n = grid.cellCount;
     const r1 = ctx.r1 as number[];
     const r2 = ctx.r2 as number[];
-    const offsets = this.offsets;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, offsets, grid.boundary, grid.background);
-      let next: number;
-      if (state === 1) {
-        next = r1[i] < this.gamma ? 2 : 1;
-      } else if (state === 0) {
+    return stepCells(grid, this.offsets, (state, nbrs, i) => {
+      if (state === 1) return r1[i] < this.gamma ? 2 : 1;
+      if (state === 0) {
         let k = 0;
         for (const v of nbrs) if (v === 1) k += 1;
         const p = 1 - Math.pow(1 - this.beta, k);
-        next = r2[i] < p ? 1 : 0;
-      } else {
-        next = state;
+        return r2[i] < p ? 1 : 0;
       }
-      out.data[i] = next;
-    }
-    return out;
+      return state;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], _rng: Mulberry32, ctx: EvalContext): number {
@@ -650,26 +593,15 @@ export class VegetationRule implements Rule {
   }
 
   stepSync(grid: Grid, ctx: EvalContext): Grid {
-    const out = grid.clone();
-    const n = grid.cellCount;
     const r1 = ctx.r1 as number[];
     const r2 = ctx.r2 as number[];
     const r3 = ctx.r3 as number[];
-    const offsets = this.offsets;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, offsets, grid.boundary, grid.background);
-      let next: number;
-      if (state === 1) {
-        next = r1[i] < this.mortality ? 0 : 1;
-      } else {
-        const near = anyEqual(nbrs, 1);
-        next = r2[i] < this.growth || (r3[i] < this.spread && near) ? 1 : 0;
-      }
-      out.data[i] = next;
-    }
-    return out;
+    return stepCells(grid, this.offsets, (state, nbrs, i) => {
+      if (state === 1) return r1[i] < this.mortality ? 0 : 1;
+      return r2[i] < this.growth || (r3[i] < this.spread && anyEqual(nbrs, 1))
+        ? 1
+        : 0;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], _rng: Mulberry32, ctx: EvalContext): number {
@@ -691,11 +623,7 @@ export class ContinuousRule implements Rule {
   private mu: number;
   private sigma: number;
   private dt: number;
-  private kernel: {
-    weights: number[];
-    offsets: number[][];
-    active: Array<{ w: number; off: number[] }>;
-  } | null = null;
+  private kernel: { weights: number[]; offsets: number[][] } | null = null;
 
   constructor(
     params: { radius?: number; mu?: number; sigma?: number; dt?: number },
@@ -708,12 +636,8 @@ export class ContinuousRule implements Rule {
     this.dt = params.dt ?? 0.1;
   }
 
-  private computeKernel(): {
-    weights: number[];
-    offsets: number[][];
-    active: Array<{ w: number; off: number[] }>;
-  } {
-    const weights: number[] = [];
+  private computeKernel(): { weights: number[]; offsets: number[][] } {
+    const raw: Array<{ w: number; off: number[] }> = [];
     for (const off of this.offsets) {
       const r = Math.sqrt(
         (off[0] ?? 0) * (off[0] ?? 0) + (off[1] ?? 0) * (off[1] ?? 0) + (off[2] ?? 0) * (off[2] ?? 0),
@@ -723,41 +647,41 @@ export class ContinuousRule implements Rule {
         const x = (r - this.radius) / (this.radius / 2);
         w = Math.exp(-0.5 * x * x);
       }
-      weights.push(w);
+      if (w !== 0) raw.push({ w, off });
     }
     let sum = 0;
-    for (const w of weights) sum += w;
+    for (const entry of raw) sum += entry.w;
     if (sum <= 0) {
       throw new SpecError("bad_rule", "degenerate kernel", "rule.radius");
     }
-    const norm = weights.map((w) => w / sum);
-    const active = norm
-      .map((w, k) => ({ w, off: this.offsets[k] }))
-      .filter((entry) => entry.w !== 0);
-    return { weights: norm, offsets: this.offsets, active };
+    return {
+      weights: raw.map((entry) => entry.w / sum),
+      offsets: raw.map((entry) => entry.off),
+    };
   }
 
-  stepSync(grid: Grid, ctx: EvalContext): Grid {
-    void ctx;
-    const out = grid.clone();
-    const n = grid.cellCount;
+  stepSync(grid: Grid): Grid {
+    // A kernel convolution wants the weighted sum, not a materialised
+    // neighbour array, so this path intentionally does not use stepCells.
     const kernel = (this.kernel ??= this.computeKernel());
-    const shape = grid.shape;
-    const src = grid.data;
+    const { weights, offsets } = kernel;
+    const out = grid.clone();
     const dst = out.data;
+    const src = grid.data;
+    const n = grid.cellCount;
+    const shape = grid.shape;
+    const coord = new Array<number>(shape.length);
     for (let i = 0; i < n; i++) {
-      const coord = coordAt(shape, i);
+      coordAtInto(shape, i, coord);
       let u = 0;
-      for (const { w, off } of kernel.active) {
-        const v = readNeighbor(grid, coord, off);
-        // Dead boundaries pad with `background`, so a missing neighbour still
-        // contributes w * background (matching Python's constant pad).
-        u += w * (v === null ? grid.background : v);
+      for (let k = 0; k < offsets.length; k++) {
+        const v = readNeighborFlat(grid, coord, offsets[k]);
+        // Dead boundaries pad with `background`, matching Python's constant pad.
+        u += weights[k] * (v === null ? grid.background : v);
       }
       const g = 2 * Math.exp(-0.5 * ((u - this.mu) / this.sigma) ** 2) - 1;
       const raw = (src[i] as number) + this.dt * g;
-      const clipped = raw < 0 ? 0 : raw > 1 ? 1 : raw;
-      dst[i] = clipped;
+      dst[i] = raw < 0 ? 0 : raw > 1 ? 1 : raw;
     }
     return out;
   }
@@ -784,13 +708,7 @@ export class ExpressionRule implements Rule {
   }
 
   stepSync(grid: Grid, ctx: EvalContext): Grid {
-    const out = grid.clone();
-    const n = grid.cellCount;
-    const offsets = this.offsets;
-    for (let i = 0; i < n; i++) {
-      const coord = coordAt(grid.shape, i);
-      const state = grid.get(coord);
-      const nbrs = neighborValues(grid, coord, offsets, grid.boundary, grid.background);
+    return stepCells(grid, this.offsets, (state, nbrs, _i, coord) => {
       let nCount = 0;
       let tSum = 0;
       for (const v of nbrs) {
@@ -813,9 +731,8 @@ export class ExpressionRule implements Rule {
       let next = Math.floor(v + 0.5);
       if (next < 0) next = 0;
       if (next > this.states - 1) next = this.states - 1;
-      out.data[i] = next;
-    }
-    return out;
+      return next;
+    });
   }
 
   cellValue(grid: Grid, coord: number[], rng: Mulberry32, ctx: EvalContext): number {

@@ -19,6 +19,8 @@ import { ImportExport } from "./components/ImportExport";
 import { Inspector } from "./components/Inspector";
 import type { PaletteMode } from "./rendering/palette";
 import type { ModelSpec } from "./simulation/types";
+import type { SimulationControls } from "./hooks/useSimulation";
+import type { ViewportControls } from "./hooks/useViewport";
 
 const LIBRARY = loadLibrary();
 
@@ -51,6 +53,51 @@ class ErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+interface StudioPanelsProps {
+  controls: SimulationControls;
+  editorControls: SimulationControls;
+  currentModelId: string;
+  currentModel: ModelSpec | undefined;
+  onSelectModel: (m: ModelSpec) => void;
+  viewport: ViewportControls;
+  canvasSize: { w: number; h: number };
+}
+
+/** One panel stack, rendered in both the portrait column and the desktop rail. */
+function StudioPanels({
+  controls,
+  editorControls,
+  currentModelId,
+  currentModel,
+  onSelectModel,
+  viewport,
+  canvasSize,
+}: StudioPanelsProps) {
+  const sim = controls.sim;
+  return (
+    <>
+      <ModelPicker onLoad={onSelectModel} currentId={currentModelId} />
+      {sim && <RuleEditor controls={editorControls} />}
+      {sim && (
+        <StatisticsPanel stats={controls.stats} sim={sim} cellCount={sim.grid.cellCount} />
+      )}
+      {sim && (
+        <PatternLibrary
+          sim={sim}
+          selected={viewport.selected}
+          transform={viewport.transform}
+          canvasW={canvasSize.w || 600}
+          canvasH={canvasSize.h || 400}
+          onPlace={controls.placePattern}
+        />
+      )}
+      {currentModel && <ExperimentPanel currentModel={currentModel} />}
+      <ImportExport controls={editorControls} />
+      {sim && <Inspector sim={sim} selected={viewport.selected} />}
+    </>
+  );
 }
 
 export function App() {
@@ -182,48 +229,30 @@ export function App() {
 
         {/* portrait: panels stack under the canvas */}
         <div className="panels">
-          <ModelPicker onLoad={selectModel} currentId={currentModelId} />
-          {sim && <RuleEditor controls={editorControls} />}
-          {sim && (
-            <StatisticsPanel stats={controls.stats} sim={sim} cellCount={sim.grid.cellCount} />
-          )}
-          {sim && (
-            <PatternLibrary
-              sim={sim}
-              selected={viewport.selected}
-              transform={viewport.transform}
-              canvasW={canvasSize.w || 600}
-              canvasH={canvasSize.h || 400}
-              onPlace={controls.placePattern}
-            />
-          )}
-          {currentModel && <ExperimentPanel currentModel={currentModel} />}
-          <ImportExport controls={editorControls} />
-          {sim && <Inspector sim={sim} selected={viewport.selected} />}
+          <StudioPanels
+            controls={controls}
+            editorControls={editorControls}
+            currentModelId={currentModelId}
+            currentModel={currentModel}
+            onSelectModel={selectModel}
+            viewport={viewport}
+            canvasSize={canvasSize}
+          />
         </div>
 
         {/* tablet landscape + desktop: right rail */}
         <aside className="rail">
           <div className="rail-header">Controls</div>
           <div className="panel-body" style={{ flex: 1, minHeight: 0 }}>
-            <ModelPicker onLoad={selectModel} currentId={currentModelId} />
-            {sim && <RuleEditor controls={editorControls} />}
-            {sim && (
-              <StatisticsPanel stats={controls.stats} sim={sim} cellCount={sim.grid.cellCount} />
-            )}
-            {sim && (
-              <PatternLibrary
-                sim={sim}
-                selected={viewport.selected}
-                transform={viewport.transform}
-                canvasW={canvasSize.w || 600}
-                canvasH={canvasSize.h || 400}
-                onPlace={controls.placePattern}
-              />
-            )}
-            {currentModel && <ExperimentPanel currentModel={currentModel} />}
-            <ImportExport controls={editorControls} />
-            {sim && <Inspector sim={sim} selected={viewport.selected} />}
+            <StudioPanels
+              controls={controls}
+              editorControls={editorControls}
+              currentModelId={currentModelId}
+              currentModel={currentModel}
+              onSelectModel={selectModel}
+              viewport={viewport}
+              canvasSize={canvasSize}
+            />
           </div>
         </aside>
       </div>
