@@ -6,7 +6,9 @@ import type {
 } from "./types";
 import { Mulberry32 } from "./rng";
 import type { EvalContext } from "./types";
-import { SpecError, Grid, coordAt, validateShape } from "./grid";
+import { SpecError } from "./errors";
+import { Grid } from "./grid";
+import { coordAt, validateShape } from "./shape";
 import { buildRule, type Rule } from "./rules";
 import { validateModel, loadLibrary } from "./spec";
 import { computeStatistics } from "./statistics";

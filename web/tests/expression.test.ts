@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileExpression } from "../src/simulation/expression";
 import type { ExpressionEnv } from "../src/simulation/expression";
-import { SpecError } from "../src/simulation/grid";
+import { SpecError } from "../src/simulation/errors";
 
 function env(overrides: Partial<ExpressionEnv> = {}): ExpressionEnv {
   return {

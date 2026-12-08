@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { validateModel, loadLibrary } from "../src/simulation/spec";
 import { Simulation } from "../src/simulation/simulation";
-import { SpecError, expandOffsets } from "../src/simulation/grid";
+import { SpecError } from "../src/simulation/errors";
+import { expandOffsets } from "../src/simulation/neighborhood";
 import { Grid } from "../src/simulation/grid";
 import { buildRule } from "../src/simulation/rules";
 import type { ModelSpec } from "../src/simulation/types";

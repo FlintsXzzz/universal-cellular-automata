@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "../src/simulation/simulation";
-import { SpecError } from "../src/simulation/grid";
+import { SpecError } from "../src/simulation/errors";
 
 describe("PRNG state export/restore + seed provenance", () => {
   it("toDict additive keys and rngState", () => {

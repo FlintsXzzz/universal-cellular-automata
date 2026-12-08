@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Simulation } from "../src/simulation/simulation";
-import { SpecError } from "../src/simulation/grid";
+import { SpecError } from "../src/simulation/errors";
 import { loadLibrary } from "../src/simulation/spec";
 import type { ModelSpec } from "../src/simulation/types";
 

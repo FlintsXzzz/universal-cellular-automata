@@ -1,4 +1,4 @@
-import { SpecError } from "./grid";
+import { SpecError } from "./errors";
 
 export interface ExpressionEnv {
   s: number;

@@ -4,7 +4,7 @@
  */
 
 import { useCallback } from "react";
-import { neighborValues } from "../simulation/grid";
+import { neighborValues } from "../simulation/boundary";
 import type { Simulation } from "../simulation/simulation";
 
 interface InspectorProps {

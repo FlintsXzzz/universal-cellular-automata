@@ -5,7 +5,7 @@
 
 import { useCallback, useState } from "react";
 import { validateModel } from "../simulation/spec";
-import type { SpecError } from "../simulation/grid";
+import type { SpecError } from "../simulation/errors";
 import type { SimulationControls } from "../hooks/useSimulation";
 
 interface ImportExportProps {

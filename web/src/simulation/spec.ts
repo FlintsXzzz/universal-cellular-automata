@@ -28,7 +28,9 @@ import type {
   RuleSpec,
   UpdateMode,
 } from "./types";
-import { SpecError, expandOffsets, validateShape } from "./grid";
+import { SpecError } from "./errors";
+import { expandOffsets } from "./neighborhood";
+import { validateShape } from "./shape";
 import { compileExpression } from "./expression";
 
 export const ALLOWED_BOUNDARY: readonly string[] = [

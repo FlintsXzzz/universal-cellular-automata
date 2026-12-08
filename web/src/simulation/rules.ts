@@ -1,9 +1,10 @@
 import { Mulberry32 } from "./rng";
 import type { EvalContext } from "./types";
-import { SpecError } from "./grid";
+import { SpecError } from "./errors";
 import type { ExpressionEnv } from "./expression";
 import { compileExpression } from "./expression";
-import { Grid, neighborValues, neighborValuesInto } from "./grid";
+import { Grid } from "./grid";
+import { neighborValues, neighborValuesInto } from "./boundary";
 import type { RuleSpec } from "./types";
 
 export interface Rule {

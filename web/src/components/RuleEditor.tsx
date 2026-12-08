@@ -2,17 +2,86 @@
  * Rule editor: edits the current model's rule params. Every edit re-validates
  * through validateModel and renders the structured {code, message, path}
  * error inline instead of crashing. Changes are applied with "Apply model".
+ *
+ * Per-rule fields are data (`RULE_FIELDS`), not one JSX branch per rule type:
+ * adding a rule family means adding a descriptor, not another block.
  */
 
 import { useCallback, useState, useEffect } from "react";
 import { validateModel } from "../simulation/spec";
-import type { SpecError } from "../simulation/grid";
+import type { SpecError } from "../simulation/errors";
 import type { ModelSpec } from "../simulation/types";
 import type { SimulationControls } from "../hooks/useSimulation";
 
 interface RuleEditorProps {
   controls: SimulationControls;
 }
+
+interface RuleFieldSpec {
+  key: string;
+  label: string;
+  kind: "number" | "list";
+  width?: number;
+  target?: "rule" | "states" | "param";
+  clamp?: [number, number];
+}
+
+const RULE_FIELDS: Record<string, RuleFieldSpec[]> = {
+  life: [
+    { key: "birth", label: "birth", kind: "list", width: 170 },
+    { key: "survival", label: "survival", kind: "list", width: 170 },
+  ],
+  generations: [
+    { key: "birth", label: "birth", kind: "list", width: 170 },
+    { key: "survival", label: "survival", kind: "list", width: 170 },
+  ],
+  immigration: [
+    { key: "birth", label: "birth", kind: "list", width: 170 },
+    { key: "survival", label: "survival", kind: "list", width: 170 },
+  ],
+  elementary: [
+    { key: "code", label: "code", kind: "number", width: 120, clamp: [0, 255] },
+  ],
+  cyclic: [
+    { key: "threshold", label: "threshold", kind: "number", width: 140 },
+    { key: "states", label: "states", kind: "number", width: 140, target: "states" },
+  ],
+  excitable: [
+    { key: "threshold", label: "threshold", kind: "number", width: 140 },
+    { key: "states", label: "states", kind: "number", width: 140, target: "states" },
+  ],
+  continuous: [
+    { key: "mu", label: "mu", kind: "number" },
+    { key: "sigma", label: "sigma", kind: "number" },
+    { key: "dt", label: "dt", kind: "number" },
+  ],
+  epidemic: [
+    { key: "beta", label: "beta", kind: "number" },
+    { key: "gamma", label: "gamma", kind: "number" },
+  ],
+  vegetation: [
+    { key: "growth", label: "growth", kind: "number" },
+    { key: "mortality", label: "mortality", kind: "number" },
+    { key: "spread", label: "spread", kind: "number" },
+  ],
+  stochastic_fire: [
+    { key: "growth", label: "growth", kind: "number" },
+    { key: "lightning", label: "lightning", kind: "number" },
+  ],
+};
+
+const RULE_SECTION_TITLE: Record<string, string> = {
+  life: "Birth / survival",
+  generations: "Birth / survival",
+  immigration: "Birth / survival",
+  elementary: "Wolfram code (8-bit table)",
+  cyclic: "Threshold / states",
+  excitable: "Threshold / states",
+  continuous: "Lenia parameters",
+  epidemic: "SIR parameters",
+  vegetation: "Vegetation parameters",
+  stochastic_fire: "Forest fire parameters",
+};
 
 function cloneModel(m: ModelSpec): ModelSpec {
   return JSON.parse(JSON.stringify(m));
@@ -134,6 +203,27 @@ export function RuleEditor({ controls }: RuleEditorProps) {
   const rule = draft.rule as unknown as Record<string, unknown>;
   const rt = draft.rule.type;
   const num = (v: unknown) => String(asNum(v));
+  const fields = RULE_FIELDS[rt] ?? [];
+
+  const fieldValue = (f: RuleFieldSpec): string => {
+    if (f.kind === "list") return rawLists[f.key] ?? listString(rule[f.key]);
+    if (f.target === "states") return num(draft.states);
+    if (f.target === "param") return num(draft.parameters?.[f.key]);
+    return num(rule[f.key]);
+  };
+
+  const onFieldChange = (f: RuleFieldSpec, text: string): void => {
+    if (f.kind === "list") {
+      updateList(f.key as "birth" | "survival", text);
+      return;
+    }
+    updateNumber(f.key, text, (n) => {
+      const value = f.clamp ? Math.max(f.clamp[0], Math.min(f.clamp[1], n)) : n;
+      if (f.target === "states") setStates(value);
+      else if (f.target === "param") setParam(f.key, value);
+      else setRuleField(f.key, value);
+    });
+  };
 
   return (
     <div className="panel">
@@ -150,190 +240,41 @@ export function RuleEditor({ controls }: RuleEditorProps) {
           <div className="hint">States: {draft.states}&nbsp;·&nbsp;dtype: {draft.dtype}</div>
         </div>
 
-        {/* life / generations / immigration: B/S lists */}
-        {(rt === "life" || rt === "generations" || rt === "immigration") && (
+        {fields.length > 0 && (
           <div className="section">
-            <div className="section-title">Birth / survival</div>
+            <div className="section-title">{RULE_SECTION_TITLE[rt]}</div>
             <div className="control-row" style={{ gap: 10 }}>
-              <div className="field" style={{ width: 170 }}>
-                <label htmlFor="rule-birth">birth</label>
-                <input
-                  id="rule-birth"
-                  value={rawLists.birth ?? listString(rule.birth)}
-                  onChange={(e) => updateList("birth", e.target.value)}
-                />
-              </div>
-              <div className="field" style={{ width: 170 }}>
-                <label htmlFor="rule-survival">survival</label>
-                <input
-                  id="rule-survival"
-                  value={rawLists.survival ?? listString(rule.survival)}
-                  onChange={(e) => updateList("survival", e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* elementary: 8-bit table + code */}
-        {rt === "elementary" && (
-          <div className="section">
-            <div className="section-title">Wolfram code (8-bit table)</div>
-            <div className="control-row tight" style={{ gap: 6 }}>
-              <div className="field" style={{ width: 120 }}>
-                <label htmlFor="rule-code">code</label>
-                <input
-                  id="rule-code"
-                  value={num(rule.code)}
-                  onChange={(e) =>
-                    updateNumber("code", e.target.value, (n) =>
-                      setRuleField("code", Math.max(0, Math.min(255, n))),
-                    )
-                  }
-                />
-              </div>
-              <div className="rule-row">
-                {[7, 6, 5, 4, 3, 2, 1, 0].map((i) => (
-                  <label key={i} className="bit-toggle">
-                    <input
-                      type="checkbox"
-                      checked = {Boolean(asNum(rule.code) & (1 << i))}
-                      onChange={() => setRuleField("code", asNum(rule.code) ^ (1 << i))}
-                    />
-                    <span className="bit-label">{i}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="rule-note">
-              Bit i = (left * 4 + center * 2 + right). Toggling a bit edits the
-              code; editing the code retoggles the bits.
-            </div>
-          </div>
-        )}
-
-        {/* cyclic / excitable: threshold + states */}
-        {(rt === "cyclic" || rt === "excitable") && (
-          <div className="section">
-            <div className="section-title">Threshold / states</div>
-            <div className="control-row" style={{ gap: 10 }}>
-              <div className="field" style={{ width: 140 }}>
-                <label htmlFor="rule-threshold">threshold</label>
-                <input
-                  id="rule-threshold"
-                  value={num(rule.threshold)}
-                  onChange={(e) =>
-                    updateNumber("threshold", e.target.value, (n) =>
-                      setRuleField("threshold", n),
-                    )
-                  }
-                />
-              </div>
-              <div className="field" style={{ width: 140 }}>
-                <label htmlFor="rule-states">states</label>
-                <input
-                  id="rule-states"
-                  value={num(draft.states)}
-                  onChange={(e) => updateNumber("states", e.target.value, setStates)}
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* continuous (Lenia): mu / sigma / dt */}
-        {rt === "continuous" && (
-          <div className="section">
-            <div className="section-title">Lenia parameters</div>
-            <div className="control-row" style={{ gap: 10 }}>
-              {["mu", "sigma", "dt"].map((k) => (
-                <div key={k} className="field" style={{ width: 130 }}>
-                  <label>{k}</label>
+              {fields.map((f) => (
+                <div key={f.key} className="field" style={{ width: f.width ?? 130 }}>
+                  <label htmlFor={`rule-${f.key}`}>{f.label}</label>
                   <input
-                    value={num(rule[k])}
-                    onChange={(e) =>
-                      updateNumber(k, e.target.value, (n) => setRuleField(k, n))
-                    }
+                    id={`rule-${f.key}`}
+                    value={fieldValue(f)}
+                    onChange={(e) => onFieldChange(f, e.target.value)}
                   />
                 </div>
               ))}
             </div>
-          </div>
-        )}
-
-        {/* epidemic_sir: beta / gamma */}
-        {rt === "epidemic" && (
-          <div className="section">
-            <div className="section-title">SIR parameters</div>
-            <div className="control-row" style={{ gap: 10 }}>
-              <div className="field" style={{ width: 130 }}>
-                <label>beta</label>
-                <input
-                  value={num(rule.beta)}
-                  onChange={(e) =>
-                    updateNumber("beta", e.target.value, (n) => setRuleField("beta", n))
-                  }
-                />
-              </div>
-              <div className="field" style={{ width: 130 }}>
-                <label>gamma</label>
-                <input
-                  value={num(rule.gamma)}
-                  onChange={(e) =>
-                    updateNumber("gamma", e.target.value, (n) => setRuleField("gamma", n))
-                  }
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* vegetation: growth / mortality / spread */}
-        {rt === "vegetation" && (
-          <div className="section">
-            <div className="section-title">Vegetation parameters</div>
-            <div className="control-row" style={{ gap: 10 }}>
-              {["growth", "mortality", "spread"].map((k) => (
-                <div key={k} className="field" style={{ width: 130 }}>
-                  <label>{k}</label>
-                  <input
-                    value={num(rule[k])}
-                    onChange={(e) =>
-                      updateNumber(k, e.target.value, (n) => setRuleField(k, n))
-                    }
-                  />
+            {rt === "elementary" && (
+              <>
+                <div className="rule-row">
+                  {[7, 6, 5, 4, 3, 2, 1, 0].map((i) => (
+                    <label key={i} className="bit-toggle">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(asNum(rule.code) & (1 << i))}
+                        onChange={() => setRuleField("code", asNum(rule.code) ^ (1 << i))}
+                      />
+                      <span className="bit-label">{i}</span>
+                    </label>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* stochastic_fire: growth / lightning */}
-        {rt === "stochastic_fire" && (
-          <div className="section">
-            <div className="section-title">Forest fire parameters</div>
-            <div className="control-row" style={{ gap: 10 }}>
-              <div className="field" style={{ width: 130 }}>
-                <label>growth</label>
-                <input
-                  value={num(rule.growth)}
-                  onChange={(e) =>
-                    updateNumber("growth", e.target.value, (n) => setRuleField("growth", n))
-                  }
-                />
-              </div>
-              <div className="field" style={{ width: 130 }}>
-                <label>lightning</label>
-                <input
-                  value={num(rule.lightning)}
-                  onChange={(e) =>
-                    updateNumber("lightning", e.target.value, (n) =>
-                      setRuleField("lightning", n),
-                    )
-                  }
-                />
-              </div>
-            </div>
+                <div className="rule-note">
+                  Bit i = (left * 4 + center * 2 + right). Toggling a bit edits the
+                  code; editing the code retoggles the bits.
+                </div>
+              </>
+            )}
           </div>
         )}
 
@@ -361,8 +302,9 @@ export function RuleEditor({ controls }: RuleEditorProps) {
               {Object.entries(draft.parameters as Record<string, number>).map(
                 ([k, v]) => (
                   <div key={k} className="field" style={{ width: 200 }}>
-                    <label>{k}</label>
+                    <label htmlFor={`param-${k}`}>{k}</label>
                     <input
+                      id={`param-${k}`}
                       value={num(v)}
                       onChange={(e) =>
                         updateNumber(k, e.target.value, (n) => setParam(k, n))
