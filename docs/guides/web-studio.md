@@ -19,16 +19,16 @@ The TypeScript engine mirrors the Python engine and is the part that is actually
 complete and tested (307 web tests, including fixture replays and 190 parity
 cases):
 
-- `simulation.ts` — `Simulation` class with the same lifecycle as Python:
+- `simulation.ts`: `Simulation` class with the same lifecycle as Python:
   `initialize`, `reset`, `clear`, `randomize`, `step(n)`, `stepBack`,
   `canStepBack`, `run`, `statistics`, `toDict`, `fromDict`.
-- `grid.ts` — `Grid` over `Int32Array`/`Float32Array`, boundary resolution,
+- `grid.ts`: `Grid` over `Int32Array` or `Float32Array`, boundary resolution,
   `expandOffsets`, `validateShape`, `SpecError`.
-- `rules.ts` — all 13 rule types with `stepSync`/`cellValue`.
-- `expression.ts` — the same recursive-descent parser and evaluator.
-- `spec.ts` — the same validation rules and error codes.
-- `rng.ts` — Mulberry32, bit-identical to Python.
-- `statistics.ts` — population, state counts, density, entropy.
+- `rules.ts`: all 13 rule types with `stepSync` and `cellValue`.
+- `expression.ts`: the same recursive-descent parser and evaluator.
+- `spec.ts`: the same validation rules and error codes.
+- `rng.ts`: Mulberry32, bit-identical to Python.
+- `statistics.ts`: population, state counts, density, entropy.
 
 Constructor shape differs from Python:
 
@@ -50,11 +50,11 @@ beyond `step`; use `sim.step(n)`.
 These are pure functions with no DOM dependency. They exist but are not wired to any
 component:
 
-- `viewport.ts` — `fitTransform`, `cellToScreen`, `cellRect`, `screenToCell`,
+- `viewport.ts`: `fitTransform`, `cellToScreen`, `cellRect`, `screenToCell`,
   `zoomAt`, `pan`; constants `DEFAULT_MIN_SCALE = 1/16`,
   `DEFAULT_MAX_SCALE = 48`. Supports zoom anchored at a screen point and panning
   by deltas.
-- `palette.ts` — `stateColor(value, nStates, mode)`, `discretePalette(nStates)`,
+- `palette.ts`: `stateColor(value, nStates, mode)`, `discretePalette(nStates)`,
   `PaletteMode = "state" | "heatmap" | "density"`, `ACCENT`. The discrete palette
   uses the same golden-angle HSL wheel (hue step 137.508°) as
   `python/uca_engine/visualization/colormap.py`.

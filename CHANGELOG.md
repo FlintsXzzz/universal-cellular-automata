@@ -3,9 +3,9 @@
 All notable changes. Format loosely follows Keep a Changelog; versions are
 pre-1.0 and the semantics contract is versioned separately (`SEMANTICS.md` v1.0).
 
-## [0.1.0] — initial implementation
+## [0.1.0]: initial implementation
 
-### Added — contract
+### Added: contract
 
 - `docs/SEMANTICS.md` v1.0: normative cross-language semantics. Grid layout and
   indexing, lexicographic neighbour-offset ordering, the four boundary index
@@ -16,14 +16,14 @@ pre-1.0 and the semantics contract is versioned separately (`SEMANTICS.md` v1.0)
 - Documented non-equivalences: continuous models agree to `1e-6`; `sequential` and
   `random` are not comparable to `synchronous`.
 
-### Added — model and pattern libraries
+### Added: model and pattern libraries
 
 - 20 models across classical, elementary, complex and scientific categories, each
   with a literature reference.
 - 9 patterns (block, blinker, toad, beacon, glider, LWSS, r-pentomino, pulsar,
   Gosper glider gun), each verified by cell count and by observed behaviour.
 
-### Added — Python engine (`python/uca_engine`)
+### Added: Python engine (`python/uca_engine`)
 
 - `Mulberry32` PRNG with exact 32-bit wrapping; seed 0 valid.
 - `GridSpec` with padded strided accumulation for the synchronous path.
@@ -41,18 +41,18 @@ pre-1.0 and the semantics contract is versioned separately (`SEMANTICS.md` v1.0)
   structured errors, exit codes 0/1/2.
 - `pyproject.toml` (PEP 621) with `viz` extra and the `uca` console script.
 
-### Added — conformance harness
+### Added: conformance harness
 
 - `scripts/reference_impl.py`: naive per-cell implementation sharing no code with
   the engine, used as the fixture oracle.
 - `scripts/gen_fixtures.py`: 38 fixtures covering every model plus boundary,
   update-order and initialisation variants.
-- Python suite: 191 tests — fixtures, semantics, boundaries, elementary bit tables,
+- Python suite: 191 tests covering fixtures, semantics, boundaries, elementary bit tables,
   generations decay, entropy, initialisation parity, pattern behaviour, expression
   equivalence with built-in rules, validation, CLI, visualisation, experiments,
   analysis.
 
-### Added — TypeScript engine and studio (`web`)
+### Added: TypeScript engine and studio (`web`)
 
 - Engine: identical PRNG, boundary mapping, 13 rules with both update paths,
   expression evaluator, spec validation, simulation, statistics.
@@ -72,7 +72,7 @@ pre-1.0 and the semantics contract is versioned separately (`SEMANTICS.md` v1.0)
   before the first step, so stochastic models diverged from the reference at
   generation 1. Fixed with `initialize=False`; generation 0 is now defined as the
   seeded PRNG state.
-- **`beacon.json` was not a beacon.** It contained two complete 2×2 blocks — a still
+- **`beacon.json` was not a beacon.** It contained two complete 2×2 blocks, a still
   life. Corrected to the 6-cell beacon matching the LifeWiki oscillator.
 - **Unknown rule types were accepted at validation** and only failed at step time.
   Now rejected with `unknown_rule_type`, with a test asserting the validator's type
@@ -87,8 +87,8 @@ pre-1.0 and the semantics contract is versioned separately (`SEMANTICS.md` v1.0)
   `SEMANTICS.md` §5.11 as a normative statement.
 - **`uca_engine.models` raised `KeyError` on import.** The module generated a class
   named `Highlife` from the id `highlife` but then hardcoded an alias for
-  `HighLife`. Nothing imported the package — the tests and the CLI both went through
-  `core.spec` — so a broken module sat in the middle of the public API with a green
+  `HighLife`. Nothing imported the package: the tests and the CLI both went through
+  `core.spec`, so a broken module sat in the middle of the public API with a green
   suite. Class naming now uses an explicit override table, the loop temporaries are
   deleted instead of leaking as phantom exports (`_cls` was itself a class), and
   `tests/test_models_module.py` imports the package and instantiates every exposed
@@ -101,8 +101,8 @@ pre-1.0 and the semantics contract is versioned separately (`SEMANTICS.md` v1.0)
   collapsing the whole grid to a 0-d array. Constant axes are now broadcast arrays.
 - **TypeScript `random_states` initialization consumed an extra grid of PRNG draws**
   when `density` was 1, while Python drew none. Both engines produce the same
-  generation-0 grid, so no fixture caught it — they would have diverged at the
-  first stochastic step. Fixed by skipping the mask pass entirely at `density == 1`,
+  generation-0 grid, so no fixture caught it, because they would have diverged at
+  the first stochastic step. Fixed by skipping the mask pass entirely at `density == 1`,
   and added `shared/fixtures/rng_consumption.json` (7 cases) plus matching Python
   and TypeScript suites that pin draw *consumption*, not just sequence equality.
 

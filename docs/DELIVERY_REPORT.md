@@ -119,8 +119,8 @@ documented error codes didn't match emitted codes → unified; `favicon` 404;
 documented but never read → marked unimplemented.
 
 **Own mistakes caught and reverted:** a too-clever optimisation, a `tsc` filter
-that hid errors, and two transient sed edits that broke files — all caught by
-running tests before reporting; no unverified claims left standing.
+that hid errors, and two transient sed edits that broke files. Running tests
+before reporting caught all of them; no unverified claims were left standing.
 
 ---
 
@@ -181,7 +181,7 @@ executed; nothing unimplemented is described as available.
 - **Experiment panel** verified structurally; a long real sweep in-browser has not
   been re-run after the rework.
 - Web Worker offload, sparse grids, WebGL, 3D slice navigation, and
-  `asynchronous_random_subset` — **not implemented**, labelled as such.
+  `asynchronous_random_subset` are **not implemented** and labelled as such.
 - `RuleEditor` sandboxing of `expression` (input is validated but a hostile rule
   can be expensive; not a security boundary).
 
@@ -222,12 +222,12 @@ Continue from `docs/ROADMAP.md` §"remaining tasks" in `DELIVERY_REPORT.md` §7.
 
 ## Milestone update (this session): M6 finished, M7 closed
 
-**Next incomplete milestone identified:** M6 (web studio) — "UI layer and its
+**Next incomplete milestone identified:** M6 (web studio): "UI layer and its
 integration tests". Preserved all existing functionality; added a scenario-level
 integration test and completed validation.
 
 ### Added
-- `web/tests/studio.test.ts` (+3 tests) — engine-level integration scenario with
+- `web/tests/studio.test.ts` (+3 tests): engine-level integration scenario with
   **no DOM**, driving the same API the React hooks call:
   1. `placePattern` injects a 3-cell blinker at centre on a fresh 40x40
      `game_of_life` (`seed 1`, `initialize:false`) → population 3; `step()` →

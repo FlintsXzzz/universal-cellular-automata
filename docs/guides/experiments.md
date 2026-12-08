@@ -10,7 +10,7 @@ A JSON object with these fields:
 
 | Field | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `model` | string | — | required; library model id |
+| `model` | string | none | required; library model id |
 | `shape` | array or string | model `defaultSize` | e.g. `[8, 8]` or `"8x8"` |
 | `seeds` | array of int | `[0]` | one run per seed per parameter combo |
 | `generations` | int | 1 | steps per run |

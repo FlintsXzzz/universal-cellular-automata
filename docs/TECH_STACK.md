@@ -28,7 +28,7 @@ tested at tablet dimensions), not by the build host being a tablet.
 | Language | Python 3.14 | Available; type hints throughout |
 | Numerics | NumPy | Vectorised neighbour accumulation via strided slicing; no per-cell Python loops on the synchronous path |
 | Tests | pytest | Parametrised over the fixture manifest |
-| Rendering | matplotlib (Agg) | PNG frames, GIF via `PillowWriter`; Agg is mandatory — no display on this host |
+| Rendering | matplotlib (Agg) | PNG frames, GIF via `PillowWriter`; Agg is mandatory because this host has no display |
 | Env | `python/.venv` | System Python has no NumPy; a venv keeps the toolchain reproducible |
 | Packaging | PEP 621 `pyproject.toml`, setuptools | Console script `uca` |
 

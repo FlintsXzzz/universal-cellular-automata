@@ -1,9 +1,9 @@
 # Roadmap
 
 Seven milestones. Each one produced a usable artifact; none is a placeholder.
-Status is honest — anything not finished is marked so, with what remains.
+Status is honest. Anything not finished is marked so, with what remains.
 
-## M1 — Foundation ✅
+## M1: Foundation ✅
 
 Environment discovery, repo structure, normative semantics document.
 
@@ -16,7 +16,7 @@ Environment discovery, repo structure, normative semantics document.
 - **Artifact:** a contract precise enough that two people could implement from it
   without talking.
 
-## M2 — Model library ✅
+## M2: Model library ✅
 
 20 models and 9 patterns, each with a cited reference.
 
@@ -29,7 +29,7 @@ Environment discovery, repo structure, normative semantics document.
   beacon 6, glider 5, LWSS 9, r-pentomino 5, pulsar 48, Gosper gun 36).
 - **Artifact:** `shared/models/`, `shared/patterns/`, all validated.
 
-## M3 — Python core ✅
+## M3: Python core ✅
 
 - `Mulberry32` PRNG with exact 32-bit wrapping.
 - `GridSpec` + padded strided accumulation for the synchronous path.
@@ -38,7 +38,7 @@ Environment discovery, repo structure, normative semantics document.
 - `Simulation` with init/reset/clear/randomize/step/step_back/run/statistics/IO.
 - **Artifact:** a working engine, `523 passed, 5 skipped`.
 
-## M4 — Independent reference + fixtures ✅
+## M4: Independent reference + fixtures ✅
 
 - `scripts/reference_impl.py`: naive per-cell implementation sharing no code with
   the engine.
@@ -48,23 +48,23 @@ Environment discovery, repo structure, normative semantics document.
   state offset caused by eager initialisation.
 - **Artifact:** `shared/fixtures/` + manifest, the cross-language oracle.
 
-## M5 — Python extras ✅
+## M5: Python extras ✅
 
 Visualisation (PNG/GIF), parameter sweeps, periodicity analysis, `uca` CLI,
 packaging.
 
 - **Artifact:** a tool a researcher can script against.
 
-## M6 — Web studio ✅
+## M6: Web studio ✅
 
 - TypeScript engine: grid, RNG, 13 rules, expression evaluator, spec validation,
-  simulation, statistics — gated on replaying every fixture in Vitest.
+  simulation, statistics. The suite gates on replaying every fixture in Vitest.
 - React studio: canvas with zoom/pan/inspect/edit, transport controls, model
   selector, rule editor, statistics dashboard, experiment panel, pattern library,
   visualisation modes, keyboard shortcuts.
 - **Remaining:** component-level integration tests for the React layer (the UI ships; it is not covered by Vitest, which runs in a node environment).
 
-## M7 — Integration, optimisation, delivery 🔄
+## M7: Integration, optimisation, delivery 🔄
 
 - Cross-platform fixture agreement report.
 - Measured performance (no GPU claims; measure before optimising).

@@ -54,7 +54,7 @@ dimension and 2 states and exactly 2 offsets, `generations` requires ≥3 states
 `parameters` holds per-model knobs (growth rates, thresholds, Lenia constants) so
 that an experiment can sweep them by dotted path without editing the model.
 
-## 4. Feature matrix — implemented and verified
+## 4. Feature matrix: implemented and verified
 
 | Capability | Python | TypeScript | Evidence |
 | --- | --- | --- | --- |
@@ -70,11 +70,11 @@ that an experiment can sweep them by dotted path without editing the model.
 | Statistics (population, counts, density, entropy) | yes | yes | entropy asserted 0 / 1 bit |
 | Model library (20 models) | yes | yes | every model has a fixture |
 | Pattern library (9 patterns) | yes | yes | behavioural oscillator tests |
-| PNG / GIF export | yes | — | real files written |
-| CSV / JSON experiment export | yes | — | real files written |
-| Parameter sweeps over seeds | yes | — | sweep count asserted |
-| Periodicity detection | yes | — | blinker 2, pulsar 3, block 1 |
-| CLI | yes | — | 6 subcommands |
+| PNG / GIF export | yes | n/a | real files written |
+| CSV / JSON experiment export | yes | n/a | real files written |
+| Parameter sweeps over seeds | yes | n/a | sweep count asserted |
+| Periodicity detection | yes | n/a | blinker 2, pulsar 3, block 1 |
+| CLI | yes | n/a | 6 subcommands |
 | JSON Schema validation | yes | yes | malformed input rejected, no crash |
 
 A dash means "not implemented", not "planned and done".
@@ -83,20 +83,20 @@ A dash means "not implemented", not "planned and done".
 
 These are the gates the project is judged by. Each one has an automated check.
 
-1. **Mathematical correctness** — rules match their published definitions, verified
+1. **Mathematical correctness.** Rules match their published definitions, verified
    against literature cases: Rule 30's triangle, Rule 110, Rule 184 traffic flow,
    blinker/glider/toad/beacon/pulsar/Gosper gun periods.
-2. **Cross-platform equivalence** — both engines replay every fixture exactly.
-3. **No invented mathematics** — every library model cites a source; none imitates
+2. **Cross-platform equivalence.** Both engines replay every fixture exactly.
+3. **No invented mathematics.** Every library model cites a source; none imitates
    a named model with made-up rules. Where a model is a *simplified* member of a
    family (e.g. the stochastic forest-fire and vegetation models), the description
    says so instead of borrowing the prestige of a famous name.
-4. **No silent failure** — malformed models, bad JSON, unknown types and
+4. **No silent failure.** Malformed models, bad JSON, unknown types and
    out-of-range values produce structured errors with codes and paths.
-5. **No fake output** — every statistic, image and CSV is produced by a real run.
-6. **No unshipped feature presented as shipped** — see the matrix above and the
+5. **No fake output.** Every statistic, image and CSV is produced by a real run.
+6. **No unshipped feature presented as shipped.** See the matrix above and the
    "designed but not shipped" section of `ARCHITECTURE.md`.
-7. **Mobile usable** — the studio is laid out for a 1024×600 tablet in both
+7. **Mobile usable.** The studio is laid out for a 1024×600 tablet in both
    orientations with touch targets ≥44 px.
 
 ## 6. Non-goals

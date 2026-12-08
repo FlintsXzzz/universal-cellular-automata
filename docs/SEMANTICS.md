@@ -1,4 +1,4 @@
-# UCA Engine — Normative Semantics
+# UCA Engine: Normative Semantics
 
 This document is the **normative contract**. The Python engine and the TypeScript
 engine must produce byte-identical discrete states for any model defined here.
@@ -62,8 +62,8 @@ Both engines sort expanded offsets with this comparator before use. This makes
 the neighbor *list* (not just the multiset) identical, which matters for
 asynchronous/sequential update orders and for deterministic tie-breaks.
 
-Neighbor count for the center cell `c` is `len(offsets)` — it does **not**
-shrink at borders; border cells substitute out-of-bounds values per §3.
+Neighbor count for the center cell `c` is `len(offsets)`. It does **not**
+shrink at borders. Border cells substitute out-of-bounds values per §3.
 
 ---
 
@@ -151,7 +151,7 @@ All rules are pure functions
 `neighbor_states` is the ordered list from §2. `context` carries the cell
 coordinate, generation index, PRNG handle and model parameters.
 
-### 5.1 `life` — outer-totalistic binary (B/S)
+### 5.1 `life`: outer-totalistic binary (B/S)
 
 Requires exactly 2 states.
 
@@ -164,7 +164,7 @@ if state == 0: next = 1 if n in birth    else 0
 `birth` and `survival` are sorted, deduplicated lists of integers.
 Notation in docs: `B3/S23`.
 
-### 5.2 `generations` — B/S with a decay tail
+### 5.2 `generations`: B/S with a decay tail
 
 Requires `states >= 3`. States `0..states-2` are "alive-ish", `states-1` is the
 **dying** state.
@@ -183,7 +183,7 @@ handled first.
 
 **Brian's Brain** is `generations` with `states=3`, `birth=[2]`, `survival=[]`.
 
-### 5.3 `elementary` — Wolfram 1D
+### 5.3 `elementary`: Wolfram 1D
 
 Requires `dimensions=1`, `states=2`, neighborhood `radius=1` (offsets `[-1, +1]`).
 
@@ -197,7 +197,7 @@ next = (k >> i) & 1
 This is the standard convention: rule 30 means `00011110` in binary, so
 `i=0 → 0`, `i=4 → 1`, `i=7 → 0`.
 
-### 5.4 `totalistic` — k-color totalistic
+### 5.4 `totalistic`: k-color totalistic
 
 ```
 s = sum(neighbor_states)                     # NOT including the center
@@ -228,7 +228,7 @@ else:
     next = state                              # no strict majority → hold
 ```
 
-### 5.7 `immigration` — 3-state colored life
+### 5.7 `immigration`: 3-state colored life
 
 States `0` empty, `1` color A, `2` color B.
 
@@ -247,7 +247,7 @@ else:
 
 Default `birth=[3]`, `survival=[2,3]`.
 
-### 5.8 `stochastic_fire` — forest fire / wildfire
+### 5.8 `stochastic_fire`: forest fire / wildfire
 
 States `0` empty, `1` tree, `2` burning.
 
@@ -266,7 +266,7 @@ runs match across platforms. The rule is isotropic: an optional `wind` bias is
 **not implemented** and is not read from the model, so `parameters.wind` has no
 effect in either engine.
 
-### 5.9 `excitable` — generic excitable media
+### 5.9 `excitable`: generic excitable media
 
 States `0` resting, `1` excited, `2..k-1` refractory of decreasing depth.
 
@@ -279,7 +279,7 @@ else:
     next = state + 1
 ```
 
-### 5.10 `continuous` — Lenia / SmoothLife
+### 5.10 `continuous`: Lenia / SmoothLife
 
 Float32 grid. A **kernel** `K` of radius `R` (float, sampled on the integer
 lattice with `r <= R`), normalized so `sum(K) == 1`.
@@ -309,7 +309,7 @@ float32 at the end of each generation, while JS accumulates in float64 too.
 Consequence: agreement is to `1e-6` absolute, not bit-exact. Tests assert
 `max|Δ| <= 1e-6`.
 
-### 5.11 `expression` — user-defined
+### 5.11 `expression`: user-defined
 
 A restricted expression evaluated per cell with bindings:
 
@@ -325,7 +325,7 @@ A restricted expression evaluated per cell with bindings:
 | `r()` | uniform `[0,1)` from the engine PRNG |
 
 Axis order follows 2.1: `(d, h, w)` in 3D, `(h, w)` in 2D, `(w,)` in 1D. So in
-3D, `y` is the *middle* axis and `z` the first — using the first axis for both
+3D, `y` is the *middle* axis and `z` the first. Using the first axis for both
 `y` and `z` is a bug that only manifests in 3D and is covered by a regression
 test in both engines.
 
@@ -347,15 +347,15 @@ consumes exactly one draw per evaluated cell. This matches the pre-drawn
 `r()` value used on the synchronous path and the per-cell draw used under
 `sequential`/`random`.
 
-### 5.12 `epidemic` — lattice SIR
+### 5.12 `epidemic`: lattice SIR
 
 States `0` susceptible, `1` infectious, `2` recovered. Requires exactly 3
 states. Parameters: `beta` (infection, default `0.3`), `gamma` (recovery,
 default `0.1`).
 
 Each generation draws two full-grid arrays in row-major order **before any
-cell is written**: `r1` (recovery), then `r2` (infection) — `2 * cell_count`
-draws, independent of update mode. For a cell with `k` infectious neighbours:
+cell is written**: `r1` (recovery), then `r2` (infection). That is
+`2 * cell_count` draws, independent of update mode. For a cell with `k` infectious neighbours:
 
 ```
 p_infect = 1 - (1 - beta) ** k
@@ -364,14 +364,14 @@ elif state == 0: next = 1 if r2 < p_infect else 0
 else: next = state            # recovered stays recovered
 ```
 
-### 5.13 `vegetation` — binary patch occupancy
+### 5.13 `vegetation`: binary patch occupancy
 
 States `0` empty, `1` vegetation. Requires exactly 2 states. Parameters:
 `growth` (default `0.02`), `mortality` (default `0.005`), `spread` (default
 `0.05`).
 
 Each generation draws three full-grid arrays in row-major order **before any
-cell is written**: `r1` (mortality), `r2` (growth), `r3` (spread) —
+cell is written**: `r1` (mortality), `r2` (growth), `r3` (spread). That is
 `3 * cell_count` draws, independent of update mode. With
 `near = any neighbour == 1`:
 
@@ -389,8 +389,8 @@ Both rules are discrete (int32) only; float32 is reserved for `continuous`.
 | Type | Definition |
 |---|---|
 | `empty` | all cells `background` (0) |
-| `random` | each cell is `1` with probability `density`, else `0` — drawn in row-major order |
-| `random_states` | each cell is drawn uniformly from `0..states-1` — row-major, one draw per cell. If `density < 1`, a **second** row-major pass of one draw per cell keeps the drawn value with probability `density`, otherwise the cell is 0. At `density == 1` the second pass is **not drawn at all** — draw consumption is normative |
+| `random` | each cell is `1` with probability `density`, else `0`, drawn in row-major order |
+| `random_states` | each cell is drawn uniformly from `0..states-1` in row-major order, one draw per cell. If `density < 1`, a **second** row-major pass of one draw per cell keeps the drawn value with probability `density`, otherwise the cell is 0. At `density == 1` the second pass is **not drawn at all**. Draw consumption is normative |
 | `uniform` | all cells set to `value` |
 | `centered` | a rectangular patch of size `w × h` centered, set to `value` |
 | `pattern` | a named pattern from `shared/patterns/*.json` placed at an offset |
@@ -437,11 +437,11 @@ stochastic models are testable across platforms.
 
 Per generation:
 
-- `population` — count of cells with state `!= 0`
-- `stateCounts` — histogram over all states, index = state
-- `density` — `population / cellCount`
-- `entropy` — Shannon entropy in bits over `stateCounts` (0 if population is 0)
-- `durationMs` — wall-clock of the last step, measured by the host
+- `population`: count of cells with state `!= 0`
+- `stateCounts`: histogram over all states, index = state
+- `density`: `population / cellCount`
+- `entropy`: Shannon entropy in bits over `stateCounts` (0 if population is 0)
+- `durationMs`: wall-clock of the last step, measured by the host
 
 `entropy = -Σ p_i log2 p_i` over non-zero `p_i` where `p_i = count_i / cellCount`.
 
@@ -507,5 +507,5 @@ serialization-layer only.
 - `continuous` models agree to `1e-6` (§5.10).
 - `stochastic_*` models agree exactly given the same seed (§7).
 - `sequential`/`random` updates agree exactly only when the cell order is the
-  same; the contract fixes the order (§4), so they do agree — but they are not
+  same. The contract fixes the order (§4), so they do agree, but they are not
   comparable to `synchronous` results.

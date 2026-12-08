@@ -25,15 +25,15 @@ Simulation(
 )
 ```
 
-- `model` — a library id string (e.g. `"game_of_life"`), a validated model dict,
+- `model`: a library id string (e.g. `"game_of_life"`), a validated model dict,
   a path-loaded model from `load_model_file(...)`, or a model reference object such
   as `GameOfLife()` (any object exposing `to_dict()` is accepted).
-- `shape` — grid shape. 1D `(width,)`, 2D `(height, width)`, 3D `(depth, height, width)`.
+- `shape`: grid shape. 1D `(width,)`, 2D `(height, width)`, 3D `(depth, height, width)`.
   Defaults to the model's `defaultSize` when omitted. Raises `missing_shape` if the
   model has no `defaultSize` and no shape is given.
-- `seed` — Mulberry32 seed (default 0; seed 0 is valid and is not replaced).
-- `history_limit` — number of past grids retained for `step_back` (default 64).
-- `initialize` — if `True` (default), call `reset()` at construction, which applies
+- `seed`: Mulberry32 seed (default 0; seed 0 is valid and is not replaced).
+- `history_limit`: number of past grids retained for `step_back` (default 64).
+- `initialize`: if `True` (default), call `reset()` at construction, which applies
   the model's `initialization` config.
 
 The constructor validates the model and shape; an invalid model raises `SpecError`

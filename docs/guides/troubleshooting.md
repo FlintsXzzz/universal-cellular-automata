@@ -29,8 +29,8 @@ with the same `code`/`message`/`path`.
   engines reject it with the `unknown_update` error code. Do not use it.
 - `r()` in expressions consumes one PRNG draw per cell in row-major order. Changing
   draw order changes results and breaks cross-platform agreement.
-- 3D grids are supported by both engines; the web layer does not render them (and
-  currently renders nothing at all — see `web-studio.md`).
+- 3D grids are supported by both engines, but the studio renders 2D slices only,
+  with no control to choose the slice.
 
 ## See also
 

@@ -29,7 +29,7 @@ harness in the tree and its `stepSync` is scalar per-cell, so its throughput is
 **The synchronous path is genuinely vectorised.** Game of Life sits at 39–66
 million cell-updates per second, which is normal for NumPy with a padded
 accumulation and nowhere near a CPU limit. 1,000,000 cells in 25 ms is 39 steps per
-second — comfortably interactive at a quarter-million cells and above.
+second, comfortably interactive at a quarter-million cells and above.
 
 **Neighbourhood size is the real cost, not cell count.** Lenia uses a radius-13
 Moore neighbourhood: 729 offsets. Its 10,000 cells cost 10.6 ms, more than 100,000
@@ -45,7 +45,7 @@ a 120×80 sequential run is usable but visibly slow; it is opt-in on every model
 
 **Stochastic rules are slow for a second reason**: they draw several full-grid
 random arrays per step (`forest_fire`: 392 ms at 400×300). The draw *order* is
-normative — the fixtures depend on it — so this is also not free to change.
+normative. The fixtures depend on it, so this is also not free to change.
 
 ## Deliberate non-optimisations
 

@@ -3,7 +3,7 @@
 ## The central problem
 
 Two implementations of the same mathematics in two languages, which must agree
-cell-for-cell. The interesting engineering is not "write a Life simulator" — it is
+cell-for-cell. The interesting engineering is not "write a Life simulator". It is
 making "agree" a *testable* claim rather than a hope.
 
 The architecture is therefore built around one rule: **the contract is written
@@ -28,15 +28,15 @@ Three implementations, one document. `reference_impl.py` is deliberately stupid:
 pure Python, per-cell loops, no vectorisation, no imports from `uca_engine`. It is
 slow and obviously correct. Fixtures are generated from it. If the NumPy engine and
 the TypeScript engine both match the naive reference, then a shared bug would have
-to be present identically in three independently written code paths — which is a
+to be present identically in three independently written code paths, which is a
 much stronger claim than "the tests pass".
 
-## Layer map — Python
+## Layer map: Python
 
 ```
 uca_engine/
   core/
-    rng.py          Mulberry32 — exact 32-bit PRNG, cross-language identical
+    rng.py          Mulberry32: exact 32-bit PRNG, cross-language identical
     grid.py         offsets, boundary padding, strided neighbour accumulation
     spec.py         model validation -> normalised dict (+_offsets), structured errors
     simulation.py   the public Simulation object: init, step, history, stats, IO
@@ -53,8 +53,8 @@ uca_engine/
 
 **The dual-method rule.** Every rule class implements two methods:
 
-- `step_sync(grid)` — vectorised over the whole grid, used for `synchronous` update.
-- `cell_value(grid, coord, rng)` — scalar, used for `sequential` and `random`.
+- `step_sync(grid)`: vectorised over the whole grid, used for `synchronous` update.
+- `cell_value(grid, coord, rng)`: scalar, used for `sequential` and `random`.
 
 This exists because sequential/random updates have *immediate visibility*: cell
 `n+1` sees the already-updated value of cell `n`. That cannot be vectorised without
@@ -67,7 +67,7 @@ to the boundary mode (`wrap` for periodic, `constant` for dead, `symmetric` for
 reflective, `edge` for clamp), then every offset contributes a shifted strided view
 that is summed. One pad, `k` slice-adds, no index arithmetic per cell.
 
-## Layer map — TypeScript
+## Layer map: TypeScript
 
 ```
 web/src/
@@ -88,7 +88,7 @@ web/src/
 The TS engine mirrors the Python API surface on purpose. A user who has read one
 can read the other, and the tests are structurally parallel.
 
-## Data flow — a synchronous step
+## Data flow: a synchronous step
 
 ```
 Simulation.step()
@@ -130,8 +130,8 @@ A rule is a spec object, not a subclass requirement:
 `build_rule(rule_spec, states)` resolves `type` through a registry dict. Adding a
 rule means adding one class and one registry entry. The `expression` rule type goes
 further: it interprets a restricted arithmetic/boolean grammar over neighbourhood
-counts and coordinates, so a user can define new behaviour without writing code —
-and it is verified by reproducing Game of Life from an expression, which is a
+counts and coordinates, so a user can define new behaviour without writing code.
+It is verified by reproducing Game of Life from an expression, which is a
 non-trivial equivalence test.
 
 Unknown rule types are rejected at **validation** time, not at step time, so a bad
@@ -157,7 +157,7 @@ raw traceback for a user error, and no silent fallback to a default.
 
 The simulation keeps the last 64 grids. `step_back()` pops one. This is what makes
 "step back" in the UI real rather than a replay-from-start illusion. Memory cost is
-`64 * cells * 4 bytes` — 26 MB at 100k cells, which is the reason the cap exists and
+`64 * cells * 4 bytes`, or 26 MB at 100k cells, which is the reason the cap exists and
 the reason it is configurable.
 
 ## What is designed but not shipped
