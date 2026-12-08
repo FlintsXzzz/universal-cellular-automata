@@ -43,14 +43,14 @@ export function TransportBar({ controls }: TransportBarProps) {
           title="Play / pause (space)"
           aria-label={playing ? "Pause" : "Play"}
         >
-          {playing ? "❚❚" : "▶"}
+          {playing ? "❚❚ Pause" : "▶ Play"}
         </button>
         <button
           onClick={() => { controls.setPlaying(false); }}
           title="Stop"
           aria-label="Stop"
         >
-          ⏹
+          ⏹ Stop
         </button>
         <button onClick={() => step(1)} title="Step forward (s)">
           Step

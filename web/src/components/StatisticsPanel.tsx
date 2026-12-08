@@ -59,6 +59,15 @@ export function StatisticsPanel({ stats, sim, cellCount }: StatisticsPanelProps)
     drawSparkline();
   }, [drawSparkline]);
 
+  // Redraw when the panel is resized, not only when a new sample arrives.
+  useEffect(() => {
+    const canvas = sparkRef.current;
+    if (!canvas || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => drawSparkline());
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [drawSparkline]);
+
   const ms = stats?.durationMs ?? 0;
   const stepsPerSec = ms > 0 ? 1000 / ms : 0;
   const cellsPerSec = stepsPerSec * cellCount;

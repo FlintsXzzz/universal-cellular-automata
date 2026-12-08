@@ -18,11 +18,18 @@ function cloneModel(m: ModelSpec): ModelSpec {
   return JSON.parse(JSON.stringify(m));
 }
 
-function parseList(s: string): number[] {
-  return s
+function parseList(s: string): number[] | null {
+  const tokens = s
     .split(",")
-    .map((x) => Number(x.trim()))
-    .filter((n) => Number.isInteger(n) && Number.isFinite(n));
+    .map((x) => x.trim())
+    .filter((x) => x.length > 0);
+  const out: number[] = [];
+  for (const token of tokens) {
+    const n = Number(token);
+    if (!Number.isInteger(n) || !Number.isFinite(n)) return null;
+    out.push(n);
+  }
+  return Array.from(new Set(out)).sort((a, b) => a - b);
 }
 
 function listString(v: unknown): string {
@@ -38,10 +45,29 @@ export function RuleEditor({ controls }: RuleEditorProps) {
   const sim = controls.sim;
   const [draft, setDraft] = useState<ModelSpec | null>(null);
   const [error, setError] = useState<{ code: string; message: string; path: string } | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
+  const [rawLists, setRawLists] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    if (sim) setDraft(cloneModel(sim.model));
+    if (sim) {
+      setDraft(cloneModel(sim.model));
+      setParseError(null);
+      setRawLists({});
+    }
   }, [sim]);
+
+  const updateNumber = useCallback(
+    (key: string, text: string, apply: (n: number) => void) => {
+      const n = Number(text);
+      if (text.trim() === "" || !Number.isFinite(n)) {
+        setParseError(`${key}: expected a number`);
+        return;
+      }
+      setParseError(null);
+      apply(n);
+    },
+    [],
+  );
 
   const validate = useCallback((next: ModelSpec): boolean => {
     try {
@@ -84,6 +110,20 @@ export function RuleEditor({ controls }: RuleEditorProps) {
     validate(next);
   }, [draft, validate]);
 
+  const updateList = useCallback(
+    (field: "birth" | "survival", text: string) => {
+      setRawLists((prev) => ({ ...prev, [field]: text }));
+      const values = parseList(text);
+      if (values === null) {
+        setParseError(`${field}: expected comma-separated integers`);
+        return;
+      }
+      setParseError(null);
+      setRuleField(field, values);
+    },
+    [setRuleField],
+  );
+
   const apply = useCallback(() => {
     if (!draft) return;
     if (!validate(draft)) return;
@@ -116,17 +156,19 @@ export function RuleEditor({ controls }: RuleEditorProps) {
             <div className="section-title">Birth / survival</div>
             <div className="control-row" style={{ gap: 10 }}>
               <div className="field" style={{ width: 170 }}>
-                <label>birth</label>
+                <label htmlFor="rule-birth">birth</label>
                 <input
-                  value={listString(rule.birth)}
-                  onChange={(e) => setRuleField("birth", parseList(e.target.value))}
+                  id="rule-birth"
+                  value={rawLists.birth ?? listString(rule.birth)}
+                  onChange={(e) => updateList("birth", e.target.value)}
                 />
               </div>
               <div className="field" style={{ width: 170 }}>
-                <label>survival</label>
+                <label htmlFor="rule-survival">survival</label>
                 <input
-                  value={listString(rule.survival)}
-                  onChange={(e) => setRuleField("survival", parseList(e.target.value))}
+                  id="rule-survival"
+                  value={rawLists.survival ?? listString(rule.survival)}
+                  onChange={(e) => updateList("survival", e.target.value)}
                 />
               </div>
             </div>
@@ -139,25 +181,27 @@ export function RuleEditor({ controls }: RuleEditorProps) {
             <div className="section-title">Wolfram code (8-bit table)</div>
             <div className="control-row tight" style={{ gap: 6 }}>
               <div className="field" style={{ width: 120 }}>
-                <label>code</label>
+                <label htmlFor="rule-code">code</label>
                 <input
+                  id="rule-code"
                   value={num(rule.code)}
-                  onChange={(e) => {
-                    const n = Math.max(0, Math.min(255, asNum(e.target.value)));
-                    setRuleField("code", n);
-                  }}
+                  onChange={(e) =>
+                    updateNumber("code", e.target.value, (n) =>
+                      setRuleField("code", Math.max(0, Math.min(255, n))),
+                    )
+                  }
                 />
               </div>
               <div className="rule-row">
                 {[7, 6, 5, 4, 3, 2, 1, 0].map((i) => (
-                  <div key={i} className="bit-toggle">
+                  <label key={i} className="bit-toggle">
                     <input
                       type="checkbox"
                       checked = {Boolean(asNum(rule.code) & (1 << i))}
                       onChange={() => setRuleField("code", asNum(rule.code) ^ (1 << i))}
                     />
                     <span className="bit-label">{i}</span>
-                  </div>
+                  </label>
                 ))}
               </div>
             </div>
@@ -174,17 +218,23 @@ export function RuleEditor({ controls }: RuleEditorProps) {
             <div className="section-title">Threshold / states</div>
             <div className="control-row" style={{ gap: 10 }}>
               <div className="field" style={{ width: 140 }}>
-                <label>threshold</label>
+                <label htmlFor="rule-threshold">threshold</label>
                 <input
+                  id="rule-threshold"
                   value={num(rule.threshold)}
-                  onChange={(e) => setRuleField("threshold", asNum(e.target.value))}
+                  onChange={(e) =>
+                    updateNumber("threshold", e.target.value, (n) =>
+                      setRuleField("threshold", n),
+                    )
+                  }
                 />
               </div>
               <div className="field" style={{ width: 140 }}>
-                <label>states</label>
+                <label htmlFor="rule-states">states</label>
                 <input
+                  id="rule-states"
                   value={num(draft.states)}
-                  onChange={(e) => setStates(asNum(e.target.value))}
+                  onChange={(e) => updateNumber("states", e.target.value, setStates)}
                 />
               </div>
             </div>
@@ -201,7 +251,9 @@ export function RuleEditor({ controls }: RuleEditorProps) {
                   <label>{k}</label>
                   <input
                     value={num(rule[k])}
-                    onChange={(e) => setRuleField(k, asNum(e.target.value))}
+                    onChange={(e) =>
+                      updateNumber(k, e.target.value, (n) => setRuleField(k, n))
+                    }
                   />
                 </div>
               ))}
@@ -218,14 +270,18 @@ export function RuleEditor({ controls }: RuleEditorProps) {
                 <label>beta</label>
                 <input
                   value={num(rule.beta)}
-                  onChange={(e) => setRuleField("beta", asNum(e.target.value))}
+                  onChange={(e) =>
+                    updateNumber("beta", e.target.value, (n) => setRuleField("beta", n))
+                  }
                 />
               </div>
               <div className="field" style={{ width: 130 }}>
                 <label>gamma</label>
                 <input
                   value={num(rule.gamma)}
-                  onChange={(e) => setRuleField("gamma", asNum(e.target.value))}
+                  onChange={(e) =>
+                    updateNumber("gamma", e.target.value, (n) => setRuleField("gamma", n))
+                  }
                 />
               </div>
             </div>
@@ -242,7 +298,9 @@ export function RuleEditor({ controls }: RuleEditorProps) {
                   <label>{k}</label>
                   <input
                     value={num(rule[k])}
-                    onChange={(e) => setRuleField(k, asNum(e.target.value))}
+                    onChange={(e) =>
+                      updateNumber(k, e.target.value, (n) => setRuleField(k, n))
+                    }
                   />
                 </div>
               ))}
@@ -259,14 +317,20 @@ export function RuleEditor({ controls }: RuleEditorProps) {
                 <label>growth</label>
                 <input
                   value={num(rule.growth)}
-                  onChange={(e) => setRuleField("growth", asNum(e.target.value))}
+                  onChange={(e) =>
+                    updateNumber("growth", e.target.value, (n) => setRuleField("growth", n))
+                  }
                 />
               </div>
               <div className="field" style={{ width: 130 }}>
                 <label>lightning</label>
                 <input
                   value={num(rule.lightning)}
-                  onChange={(e) => setRuleField("lightning", asNum(e.target.value))}
+                  onChange={(e) =>
+                    updateNumber("lightning", e.target.value, (n) =>
+                      setRuleField("lightning", n),
+                    )
+                  }
                 />
               </div>
             </div>
@@ -300,7 +364,9 @@ export function RuleEditor({ controls }: RuleEditorProps) {
                     <label>{k}</label>
                     <input
                       value={num(v)}
-                      onChange={(e) => setParam(k, asNum(e.target.value))}
+                      onChange={(e) =>
+                        updateNumber(k, e.target.value, (n) => setParam(k, n))
+                      }
                     />
                   </div>
                 ),
@@ -319,14 +385,26 @@ export function RuleEditor({ controls }: RuleEditorProps) {
           </div>
         )}
 
+        {parseError && (
+          <div className="error-inline" style={{ marginTop: 8 }}>
+            <span className="code">error[input]</span> {parseError}
+          </div>
+        )}
+
         <div className="control-row" style={{ marginTop: 10, gap: 8 }}>
-          <button onClick={apply} disabled={!draft || Boolean(error)} className="accent">
+          <button
+            onClick={apply}
+            disabled={!draft || Boolean(error) || Boolean(parseError)}
+            className="accent"
+          >
             Apply model
           </button>
           <button
             onClick={() => {
               setDraft(cloneModel(sim.model));
               setError(null);
+              setParseError(null);
+              setRawLists({});
             }}
             className="ghost"
           >

@@ -563,6 +563,29 @@ label {
   color: var(--muted);
 }
 
+/* Touch targets: keep the compact desktop layout, enlarge hit areas where
+   the primary pointer is a finger (PROJECT_SPEC requires >= 44 px). */
+@media (pointer: coarse) {
+  .transport button,
+  .control-row button,
+  .bit-toggle,
+  .toggle {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .field input {
+    min-height: 44px;
+  }
+  .range input[type="range"] {
+    height: 44px;
+  }
+  .bit-toggle input,
+  .toggle input {
+    width: 22px;
+    height: 22px;
+  }
+}
+
 .rule-note {
   font-size: 11px;
   color: var(--muted);
