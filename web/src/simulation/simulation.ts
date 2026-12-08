@@ -192,14 +192,12 @@ export class Simulation {
     if (kind === "empty") {
       g.fill(this.spec.background);
     } else if (kind === "uniform") {
-      const value = Number(resolved.value ?? 1);
-      for (let i = 0; i < n; i++) place(i, value);
+      g.data.fill(Number(resolved.value ?? 1));
     } else if (kind === "random") {
       const density = Number(resolved.density ?? 0.3);
       const rng = this.rng;
       for (let i = 0; i < n; i++) {
-        const r = rng.random();
-        place(i, r < density ? 1 : 0);
+        g.data[i] = rng.random() < density ? 1 : 0;
       }
     } else if (kind === "random_states") {
       const density = Number(resolved.density ?? 1.0);
@@ -212,16 +210,14 @@ export class Simulation {
         if (v > states - 1) v = states - 1;
         vals[i] = v;
       }
-      const keep: boolean[] = new Array<boolean>(n);
       if (density < 1.0) {
-        for (let i = 0; i < n; i++) keep[i] = rng.random() < density;
-      } else {
-        // draw consumption is normative: no second pass when density is 1
-        for (let i = 0; i < n; i++) keep[i] = true;
+        // Draw consumption is normative: full state pass, then a full mask
+        // pass in row-major order (overwrite in place, no keep array).
+        for (let i = 0; i < n; i++) {
+          if (rng.random() >= density) vals[i] = 0;
+        }
       }
-      for (let i = 0; i < n; i++) {
-        place(i, keep[i] ? vals[i] : 0);
-      }
+      for (let i = 0; i < n; i++) g.data[i] = vals[i];
     } else if (kind === "noise") {
       if (this.dtype !== "float32") {
         throw new SpecError(
@@ -233,8 +229,7 @@ export class Simulation {
       const amp = Number(resolved.amplitude ?? 0.5);
       const rng = this.rng;
       for (let i = 0; i < n; i++) {
-        const v = rng.random() * amp;
-        place(i, this.dtype === "float32" ? v : Math.round(v));
+        g.data[i] = rng.random() * amp;
       }
     } else if (kind === "centered") {
       const w = Number(resolved.width ?? 1);
@@ -303,7 +298,7 @@ export class Simulation {
           "initialization.data",
         );
       }
-      for (let i = 0; i < n; i++) place(i, vals[i] as number);
+      for (let i = 0; i < n; i++) g.data[i] = vals[i] as number;
     } else {
       throw new SpecError(
         "bad_init",

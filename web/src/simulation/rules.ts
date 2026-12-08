@@ -68,16 +68,16 @@ function readNeighbor(
   off: number[],
 ): number | null {
   const shape = grid.shape;
-  const idx: number[] = [];
-  for (let a = 0; a < shape.length; a++) {
+  // Accumulate the row-major flat index directly: no per-neighbour array.
+  let flat = 0;
+  let stride = 1;
+  for (let a = shape.length - 1; a >= 0; a--) {
     const resolved = resolveCell(coord[a] + (off[a] ?? 0), shape[a], grid.boundary);
     if (resolved === null) return null;
-    idx.push(resolved);
+    flat += resolved * stride;
+    stride *= shape[a];
   }
-  const dims = shape.length;
-  if (dims === 1) return grid.data[idx[0]] as number;
-  if (dims === 2) return grid.data[idx[0] * shape[1] + idx[1]] as number;
-  return grid.data[(idx[0] * shape[1] + idx[1]) * shape[2] + idx[2]] as number;
+  return grid.data[flat] as number;
 }
 
 export class LifeRule implements Rule {
@@ -102,7 +102,7 @@ export class LifeRule implements Rule {
       const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
       const cnt = countEqual(nbrs, 1);
       const next = state === 1 ? includes(this.survival, cnt) : includes(this.birth, cnt);
-      out.set(coord, next ? 1 : 0);
+      out.data[i] = next ? 1 : 0;
     }
     return out;
   }
@@ -155,7 +155,7 @@ export class GenerationsRule implements Rule {
       else if (state === 0 && includes(this.birth, live)) next = 1;
       else if (state !== 0) next = state + 1;
       else next = 0;
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }
@@ -197,7 +197,7 @@ export class ElementaryRule implements Rule {
       const state = grid.get(coord);
       const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
       const idx = (nbrs[0] << 2) | (state << 1) | nbrs[1];
-      out.set(coord, (this.code >> idx) & 1);
+      out.data[i] = (this.code >> idx) & 1;
     }
     return out;
   }
@@ -266,7 +266,7 @@ export class TotalisticRule implements Rule {
       // Sums can be negative at a dead boundary (negative offsets); clamp to
       // the table's lower bound instead of indexing with -1 (SEMANTICS 5.4).
       const idx = Math.max(0, Math.min(s, t.length - 1));
-      out.set(coord, t[idx]);
+      out.data[i] = t[idx];
     }
     return out;
   }
@@ -307,7 +307,7 @@ export class CyclicRule implements Rule {
       const nbrs = neighborValues(grid, coord, this.offsets, grid.boundary, grid.background);
       const nxt = (state + 1) % states;
       const cnt = countEqual(nbrs, nxt);
-      out.set(coord, cnt >= this.threshold ? nxt : state);
+      out.data[i] = cnt >= this.threshold ? nxt : state;
     }
     return out;
   }
@@ -353,7 +353,7 @@ export class MajorityRule implements Rule {
         }
       }
       const strict = bestCount * 2 > nOff;
-      out.set(coord, strict ? bestState : state);
+      out.data[i] = strict ? bestState : state;
     }
     return out;
   }
@@ -417,7 +417,7 @@ export class ImmigrationRule implements Rule {
       } else {
         next = 0;
       }
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }
@@ -486,7 +486,7 @@ export class StochasticFireRule implements Rule {
       } else {
         next = r2[i] < this.growth ? 1 : 0;
       }
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }
@@ -533,7 +533,7 @@ export class ExcitableRule implements Rule {
       } else {
         next = state + 1;
       }
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }
@@ -596,7 +596,7 @@ export class EpidemicRule implements Rule {
       } else {
         next = state;
       }
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }
@@ -667,7 +667,7 @@ export class VegetationRule implements Rule {
         const near = anyEqual(nbrs, 1);
         next = r2[i] < this.growth || (r3[i] < this.spread && near) ? 1 : 0;
       }
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }
@@ -691,7 +691,11 @@ export class ContinuousRule implements Rule {
   private mu: number;
   private sigma: number;
   private dt: number;
-  private kernel: { weights: number[]; offsets: number[][] } | null = null;
+  private kernel: {
+    weights: number[];
+    offsets: number[][];
+    active: Array<{ w: number; off: number[] }>;
+  } | null = null;
 
   constructor(
     params: { radius?: number; mu?: number; sigma?: number; dt?: number },
@@ -704,7 +708,11 @@ export class ContinuousRule implements Rule {
     this.dt = params.dt ?? 0.1;
   }
 
-  private computeKernel(): { weights: number[]; offsets: number[][] } {
+  private computeKernel(): {
+    weights: number[];
+    offsets: number[][];
+    active: Array<{ w: number; off: number[] }>;
+  } {
     const weights: number[] = [];
     for (const off of this.offsets) {
       const r = Math.sqrt(
@@ -723,7 +731,10 @@ export class ContinuousRule implements Rule {
       throw new SpecError("bad_rule", "degenerate kernel", "rule.radius");
     }
     const norm = weights.map((w) => w / sum);
-    return { weights: norm, offsets: this.offsets };
+    const active = norm
+      .map((w, k) => ({ w, off: this.offsets[k] }))
+      .filter((entry) => entry.w !== 0);
+    return { weights: norm, offsets: this.offsets, active };
   }
 
   stepSync(grid: Grid, ctx: EvalContext): Grid {
@@ -731,18 +742,13 @@ export class ContinuousRule implements Rule {
     const out = grid.clone();
     const n = grid.cellCount;
     const kernel = (this.kernel ??= this.computeKernel());
-    const offsets = kernel.offsets;
-    const weights = kernel.weights;
     const shape = grid.shape;
     const src = grid.data;
     const dst = out.data;
     for (let i = 0; i < n; i++) {
       const coord = coordAt(shape, i);
       let u = 0;
-      for (let k = 0; k < weights.length; k++) {
-        const w = weights[k];
-        if (w === 0) continue;
-        const off = offsets[k];
+      for (const { w, off } of kernel.active) {
         const v = readNeighbor(grid, coord, off);
         // Dead boundaries pad with `background`, so a missing neighbour still
         // contributes w * background (matching Python's constant pad).
@@ -807,7 +813,7 @@ export class ExpressionRule implements Rule {
       let next = Math.floor(v + 0.5);
       if (next < 0) next = 0;
       if (next > this.states - 1) next = this.states - 1;
-      out.set(coord, next);
+      out.data[i] = next;
     }
     return out;
   }

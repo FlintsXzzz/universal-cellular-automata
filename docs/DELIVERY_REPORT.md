@@ -61,7 +61,7 @@ output inspected. What is not finished is listed honestly in §7.
 | --- | --- | --- |
 | Python suite | `cd python && .venv/bin/python -m pytest -q` | **504 passed, 5 skipped** |
 | Web typecheck | `cd web && npx tsc --noEmit` | **clean** |
-| Web suite | `cd web && npx vitest run` | **328 passed, 13 files** |
+| Web suite | `cd web && npx vitest run` | **340 passed, 15 files** |
 | Web build | `cd web && npm run build` | **82 modules, ok** |
 | All-in-one | `scripts/verify.sh` | green (incl. byte-identical fixture regeneration, 20 models validated via CLI, pattern geometry checks) |
 | Real Chrome | `@playwright/mcp`, Chrome Headless Shell v1255 | **render, click, Step/Back/Reset verified, 0 console errors**; screenshots `docs/screenshots/studio-1024x600.png`, `studio-390x844.png` |
@@ -243,7 +243,7 @@ integration test and completed validation.
      (Fix to my own test: `Statistics` has no `cellCount`; read it from `sim.grid`.)
 
 ### Verified
-- `npx vitest run` → **328 passed / 13 test files**.
+- `npx vitest run` → **340 passed / 15 test files**.
 - `npx tsc --noEmit` → clean. `npm run build` → ok.
 - `bash scripts/verify.sh --fast` (repo root) → **passed 6, failed 0, all gates green**.
 - Python unaffected: **504 passed, 5 skipped**.

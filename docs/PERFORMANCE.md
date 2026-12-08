@@ -74,15 +74,20 @@ will differ):
 
 | case | mean ms/step | steps/s |
 | --- | ---: | ---: |
-| life 120×80 synchronous | 4.26 | 235 |
-| life 400×300 synchronous | 45.5 | 22.0 |
-| forest_fire 400×300 synchronous | 78.8 | 12.7 |
-| lenia 100×100 synchronous | 276 | 3.6 |
-| life 120×80 sequential | 8.84 | 113 |
+| life 120×80 synchronous | 2.49 | 401 |
+| life 400×300 synchronous | 36.5 | 27.4 |
+| forest_fire 400×300 synchronous | 27.1 | 36.9 |
+| lenia 100×100 synchronous | 66.5 | 15.0 |
+| life 120×80 sequential | 2.89 | 411 |
+
+Before the allocation diet on the same host: 4.26 / 45.5 / 78.8 / 276 / 8.84 ms.
+Runs are noisy (relative margin of error up to 22%), so compare orders of
+magnitude, not decimals.
 
 The TS engine is scalar per-cell code over typed arrays; it is not expected to
-match the Python/NumPy throughput on large grids. Lenia dominates because of
-729 offsets × cells with per-neighbour allocation.
+match the Python/NumPy throughput on large grids. Its hot path now avoids
+per-neighbour index arrays, writes flat indices directly, and caches the Lenia
+kernel's non-zero pairs.
 
 ## Reproducing
 

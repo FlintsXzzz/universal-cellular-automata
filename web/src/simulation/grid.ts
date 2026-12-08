@@ -272,32 +272,23 @@ export function neighborValues(
 ): number[] {
   const shape = grid.shape;
   const dims = shape.length;
+  const data = grid.data;
   const out: number[] = [];
   for (const off of offsets) {
-    const idx: number[] = [];
+    // Accumulate the row-major flat index directly: no per-neighbour array.
+    let flat = 0;
+    let stride = 1;
     let dead = false;
-    for (let a = 0; a < dims; a++) {
-      const n = shape[a];
-      const resolved = resolveIndex(coord[a] + (off[a] ?? 0), n, boundary);
+    for (let a = dims - 1; a >= 0; a--) {
+      const resolved = resolveIndex(coord[a] + (off[a] ?? 0), shape[a], boundary);
       if (resolved === null) {
         dead = true;
         break;
       }
-      idx.push(resolved);
+      flat += resolved * stride;
+      stride *= shape[a];
     }
-    if (dead) {
-      out.push(background);
-      continue;
-    }
-    let v: number;
-    if (dims === 1) {
-      v = grid.data[idx[0]] as number;
-    } else if (dims === 2) {
-      v = grid.data[idx[0] * shape[1] + idx[1]] as number;
-    } else {
-      v = grid.data[(idx[0] * shape[1] + idx[1]) * shape[2] + idx[2]] as number;
-    }
-    out.push(v);
+    out.push(dead ? background : (data[flat] as number));
   }
   return out;
 }

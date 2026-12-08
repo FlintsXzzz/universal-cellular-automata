@@ -38,7 +38,7 @@ Web (`cd web`):
 npm install
 npm run dev          # vite, http://localhost:5173
 npm run typecheck    # tsc --noEmit   (also `npx tsc --noEmit`)
-npx vitest run                         # full (328 passed)
+npx vitest run                         # full (340 passed)
 npx vitest run tests/simulation.test.ts # single file
 npm run build        # vite build
 ```
