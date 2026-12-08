@@ -13,22 +13,34 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "python"))
+# Importing this module (the parity test does) must not mutate sys.path; the
+# test harness already provides the engine path. Only the CLI needs it.
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT / "python"))
 
 from uca_engine.core.simulation import Simulation  # noqa: E402
 
 
-def flat(sim) -> list:
+class CaseResult(TypedDict, total=False):
+    frames: list
+    generation: int
+    rngState: int
+    error: str
+    unsupported: str
+
+
+def flat(sim: Simulation) -> list[int] | list[float]:
     if sim.dtype is np.float32:
         return [float(v) for v in sim.grid.reshape(-1)]
     return [int(v) for v in sim.grid.reshape(-1)]
 
 
-def run_case(case: dict) -> dict:
+def run_case(case: dict) -> CaseResult:
     if case.get("unsupported"):
         return {"unsupported": case["unsupported"]}
     sim = Simulation(
@@ -52,7 +64,7 @@ def run_case(case: dict) -> dict:
     return {"frames": frames, "generation": sim.generation}
 
 
-def run_cases(cases: list[dict], only: set[str] | None = None) -> dict:
+def run_cases(cases: list[dict], only: set[str] | None = None) -> dict[str, CaseResult]:
     out: dict[str, dict] = {}
     for case in cases:
         cid = case["id"]

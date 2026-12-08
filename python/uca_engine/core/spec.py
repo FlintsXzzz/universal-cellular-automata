@@ -7,7 +7,7 @@ import json
 import math
 import re
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, NamedTuple
 
 from .grid import SpecError, expand_offsets, validate_shape
 
@@ -240,56 +240,53 @@ def _validate_update(model: dict) -> str:
 # Per-rule checks, dispatched by rule type.
 # ---------------------------------------------------------------------------
 
-RuleCheck = Callable[..., None]
+
+class RuleContext(NamedTuple):
+    states: int
+    dtype: str
+    update: str
+    offsets: list
+    dims: int
 
 
-def _check_life(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if states != 2:
+RuleCheck = Callable[[dict, RuleContext], None]
+
+
+def _check_life(rule: dict, ctx: RuleContext) -> None:
+    if ctx.states != 2:
         raise SpecError("bad_model", "life rule requires states == 2", "states")
 
 
-def _check_generations(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if states < 3:
+def _check_generations(rule: dict, ctx: RuleContext) -> None:
+    if ctx.states < 3:
         raise SpecError("bad_model", "generations rule requires states >= 3", "states")
 
 
-def _check_three_states(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if states != 3:
+def _check_three_states(rule: dict, ctx: RuleContext) -> None:
+    if ctx.states != 3:
         raise SpecError(
             "bad_model", f"{rule['type']} rule requires states == 3", "states"
         )
 
 
-def _check_vegetation(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if states != 2:
+def _check_vegetation(rule: dict, ctx: RuleContext) -> None:
+    if ctx.states != 2:
         raise SpecError("bad_model", "vegetation rule requires states == 2", "states")
 
 
-def _check_excitable(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if states < 3:
+def _check_excitable(rule: dict, ctx: RuleContext) -> None:
+    if ctx.states < 3:
         raise SpecError("bad_model", "excitable rule requires states >= 3", "states")
 
 
-def _check_elementary(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if dims != 1 or states != 2:
+def _check_elementary(rule: dict, ctx: RuleContext) -> None:
+    if ctx.dims != 1 or ctx.states != 2:
         raise SpecError(
             "bad_model",
             "elementary rule requires dimensions == 1 and states == 2",
             "rule",
         )
-    if [tuple(o) for o in offsets] != [(-1,), (1,)]:
+    if [tuple(o) for o in ctx.offsets] != [(-1,), (1,)]:
         raise SpecError(
             "bad_neighborhood",
             "elementary rule requires offsets exactly [(-1,), (1,)]",
@@ -302,9 +299,7 @@ def _check_elementary(
         )
 
 
-def _check_cyclic(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
+def _check_cyclic(rule: dict, ctx: RuleContext) -> None:
     threshold = rule.get("threshold", 1)
     if not _is_int(threshold) or threshold < 1:
         raise SpecError(
@@ -314,16 +309,14 @@ def _check_cyclic(
         )
 
 
-def _check_totalistic(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
+def _check_totalistic(rule: dict, ctx: RuleContext) -> None:
     table = rule.get("table")
     if not isinstance(table, (list, tuple)) or not table:
         raise SpecError("bad_rule", "totalistic rule requires a table", "rule.table")
     expected = (
-        len(offsets) * (states - 1)
+        len(ctx.offsets) * (ctx.states - 1)
         + 1
-        + (states - 1 if bool(rule.get("include_center", False)) else 0)
+        + (ctx.states - 1 if bool(rule.get("include_center", False)) else 0)
     )
     if len(table) != expected:
         raise SpecError(
@@ -333,12 +326,10 @@ def _check_totalistic(
         )
 
 
-def _check_continuous(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    if dtype != "float32":
+def _check_continuous(rule: dict, ctx: RuleContext) -> None:
+    if ctx.dtype != "float32":
         raise SpecError("bad_model", "continuous rule requires dtype float32", "dtype")
-    if update != "synchronous":
+    if ctx.update != "synchronous":
         raise SpecError(
             "bad_model", "continuous rule requires synchronous update", "update"
         )
@@ -364,10 +355,10 @@ def _check_continuous(
         )
     # The kernel is sampled on the model's neighbourhood offsets (§5.10), so
     # the neighbourhood must cover the whole Euclidean ball |d| <= R.
-    present = set(offsets)
+    present = set(ctx.offsets)
     reach = math.ceil(kernel_radius)
-    zero = (0,) * dims
-    for point in itertools.product(range(-reach, reach + 1), repeat=dims):
+    zero = (0,) * ctx.dims
+    for point in itertools.product(range(-reach, reach + 1), repeat=ctx.dims):
         if point == zero:
             continue
         if (
@@ -382,9 +373,7 @@ def _check_continuous(
             )
 
 
-def _check_expression(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
+def _check_expression(rule: dict, ctx: RuleContext) -> None:
     from ..rules.expression import compile_expression
 
     src = rule.get("source") or rule.get("expression")
@@ -393,10 +382,8 @@ def _check_expression(
     compile_expression(src)
 
 
-def _check_none(
-    rule: dict, *, states: int, dtype: str, update: str, offsets: list, dims: int
-) -> None:
-    pass
+def _check_none(rule: dict, ctx: RuleContext) -> None:
+    return None
 
 
 RULE_CHECKS: dict[str, RuleCheck] = {
@@ -435,9 +422,7 @@ def _validate_rule(
             f"unknown rule type {rtype!r}; expected one of {sorted(KNOWN_RULE_TYPES)}",
             "rule.type",
         )
-    RULE_CHECKS[rtype](
-        rule, states=states, dtype=dtype, update=update, offsets=offsets, dims=dims
-    )
+    RULE_CHECKS[rtype](rule, RuleContext(states, dtype, update, offsets, dims))
     if rtype != "continuous" and dtype != "int32":
         raise SpecError("bad_model", f"{rtype} rule requires dtype int32", "dtype")
 
