@@ -251,14 +251,20 @@ export class Simulation {
           }
         }
       } else {
-        const d0 = Math.floor((this.spec.shape[0] - h) / 2);
-        const d = Math.max(0, d0);
-        for (let i = 0; i < h; i++) {
-          const idx = d + i;
-          if (idx >= 0 && idx < this.spec.shape[0]) g.set([idx, 0, 0], val);
-        }
+        throw new SpecError(
+          "bad_init",
+          "3D centered initialization is not defined by the contract",
+          "initialization",
+        );
       }
     } else if (kind === "pattern") {
+      if (this.dimensions !== 2) {
+        throw new SpecError(
+          "bad_init",
+          "pattern initialization is 2D only",
+          "initialization",
+        );
+      }
       const name = resolved.name as string;
       const pat = PATTERNS[name];
       if (pat === undefined) {

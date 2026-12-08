@@ -188,9 +188,18 @@ class Simulation:
                 x0 = (self.shape[1] - w) // 2
                 g[max(0, y0) : max(0, y0) + h, max(0, x0) : max(0, x0) + w] = val
             else:
-                d0 = (self.shape[0] - h) // 2
-                g[max(0, d0) : max(0, d0) + h] = val
+                raise SpecError(
+                    "bad_init",
+                    "3D centered initialization is not defined by the contract",
+                    "initialization",
+                )
         elif kind == "pattern":
+            if self.dimensions != 2:
+                raise SpecError(
+                    "bad_init",
+                    "pattern initialization is 2D only",
+                    "initialization",
+                )
             self._apply_pattern(cfg, g)
         elif kind == "from_array":
             data = cfg.get("data")

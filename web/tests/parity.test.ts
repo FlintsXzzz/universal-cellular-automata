@@ -106,7 +106,7 @@ describe("expression parity coverage (reference-backed)", () => {
 
   it("a constant expression broadcasts over the grid", () => {
     const model: ModelSpec = {
-      id: "scalar-expr",
+      id: "scalar_expr",
       name: "scalar-expr",
       dimensions: 2,
       states: 2,

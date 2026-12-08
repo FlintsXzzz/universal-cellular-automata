@@ -152,7 +152,7 @@ describe("state ingress validation (SEMANTICS 9)", () => {
 describe("totalistic table indexing (SEMANTICS 5.4)", () => {
   function totalisticModel(update: "synchronous" | "sequential"): ModelSpec {
     return {
-      id: "totalistic-clamp",
+      id: "totalistic_clamp",
       name: "Totalistic clamp probe",
       dimensions: 1,
       states: 3,
@@ -180,10 +180,26 @@ describe("totalistic table indexing (SEMANTICS 5.4)", () => {
   });
 });
 
+describe("initialization dimension guards", () => {
+  it("rejects centered in 3D and pattern outside 2D", () => {
+    const model: ModelSpec = {
+      ...(loadLibrary()["game_of_life"] as ModelSpec),
+      id: "gol_3d",
+      dimensions: 3,
+      defaultSize: { depth: 3, height: 4, width: 4 },
+    };
+    const sim = new Simulation(model, { shape: [3, 4, 4], initialize: false });
+    expect(() => sim.initialize({ type: "centered", width: 2, height: 2 })).toThrow(
+      SpecError,
+    );
+    expect(() => sim.initialize({ type: "pattern", name: "glider" })).toThrow(SpecError);
+  });
+});
+
 describe("continuous boundary accumulation", () => {
   it("accumulates w * background at a dead boundary", () => {
     const model: ModelSpec = {
-      id: "continuous-bg",
+      id: "continuous_bg",
       name: "continuous background probe",
       dimensions: 2,
       states: 2,
@@ -192,7 +208,7 @@ describe("continuous boundary accumulation", () => {
       boundary: "dead",
       background: 1.0,
       update: "synchronous",
-      rule: { type: "continuous", radius: 13, mu: 0.5, sigma: 0.2, dt: 0.1 },
+      rule: { type: "continuous", radius: 1, mu: 0.5, sigma: 0.2, dt: 0.1 },
     };
     const sim = new Simulation(model, { shape: [3, 3], initialize: false });
     sim.step();

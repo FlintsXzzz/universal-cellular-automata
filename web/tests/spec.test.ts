@@ -148,9 +148,32 @@ describe("strict JSON integer checks (contract parity with Python)", () => {
   });
 
   it("preserves optional category/description metadata", () => {
-    const m = validateModel({ ...base(), category: "test", description: "desc" });
-    expect(m.category).toBe("test");
+    const m = validateModel({ ...base(), category: "custom", description: "desc" });
+    expect(m.category).toBe("custom");
     expect(m.description).toBe("desc");
+  });
+});
+
+describe("shared-schema enforcement (top level, identity, continuous kernel)", () => {
+  it("rejects unknown model and neighborhood keys", () => {
+    expect(codeOf({ ...base(), surprise: 1 })).toBe("bad_model");
+    expect(
+      codeOf({ ...base(), neighborhood: { type: "moore", radius: 1, torus: true } }),
+    ).toBe("bad_neighborhood");
+  });
+
+  it("enforces identity and metadata bounds", () => {
+    for (const id of ["Bad ID!", "t", "x".repeat(65)]) {
+      expect(codeOf({ ...base(), id })).toBe("bad_model");
+    }
+    expect(codeOf({ ...base(), category: "nope" })).toBe("bad_model");
+    expect(codeOf({ ...base(), name: "x".repeat(121) })).toBe("bad_model");
+  });
+
+  it("requires the neighborhood to cover the continuous kernel radius", () => {
+    const lenia = loadLibrary()["lenia"] as ModelSpec;
+    expect(codeOf({ ...lenia, rule: { ...lenia.rule, radius: 14 } })).toBe("bad_rule");
+    expect(codeOf({ ...lenia, rule: { ...lenia.rule, radius: 65 } })).toBe("bad_rule");
   });
 });
 

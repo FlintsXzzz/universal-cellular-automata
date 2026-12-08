@@ -22,7 +22,8 @@ A grid is a dense, row-major array of cells.
 - A grid is *serialized* as a flat list in row-major order:
   `index = y * width + x` (2D), `index = (z * height + y) * width + x` (3D).
 
-Resource limits (enforced by both engines, configurable):
+Resource limits (enforced by both engines; fixed module constants, not runtime
+configuration):
 
 | Limit | Default |
 |---|---|
@@ -297,8 +298,10 @@ K(d)    = ring(|d|) if |d| <= R else 0
 K       = K / sum(K)
 ```
 
-Offsets are all integer `d` with `|d| <= R`, excluding the zero offset, ordered
-per §2. Lenia is evaluated synchronously only.
+The kernel is sampled on the model's neighbourhood offsets, ordered per §2:
+every integer `d` with `|d| <= R` must be present in the neighbourhood (a hard
+error otherwise), and offsets with `|d| > R` receive weight 0. Lenia is
+evaluated synchronously only.
 
 Floating point: both engines use IEEE-754 binary32 accumulation order given by
 the ordered offset list, but Python accumulates in float64 and casts to
@@ -334,8 +337,8 @@ error at load time. `%` is **floored modulo** matching Python/NumPy: the
 result has the sign of the divisor (or is zero), e.g. `-2 % -3 == -2`; `x % 0`
 evaluates to `0`.
 
-The expression must return an integer in `[0, states-1]`; the engine clamps
-and warns on out-of-range results rather than crashing mid-run.
+The expression must return an integer in `[0, states-1]`; out-of-range results
+are clamped to that range (silently) rather than crashing mid-run.
 
 Operands of `and`, `or`, and all function calls are evaluated **eagerly**, in
 both engines: there is no short-circuiting. Consequently an expression that
@@ -394,6 +397,9 @@ Both rules are discrete (int32) only; float32 is reserved for `continuous`.
 | `noise` | continuous models: uniform floats in `[0,1)` scaled by `amplitude` |
 | `from_array` | explicit flat array, validated for length and state range |
 
+`centered` is defined for 1D and 2D grids only, and `pattern` for 2D only; other
+dimensions are a hard error.
+
 All stochastic initialization draws from the engine PRNG in row-major order.
 
 How many draws an operation consumes is part of the contract, not an
@@ -438,6 +444,10 @@ Per generation:
 - `durationMs` — wall-clock of the last step, measured by the host
 
 `entropy = -Σ p_i log2 p_i` over non-zero `p_i` where `p_i = count_i / cellCount`.
+
+For continuous (float32) grids, `population` counts cells with value `!= 0` and
+`stateCounts` is the two-entry summary `[zeroCells, nonZeroCells]`; `entropy` is
+computed over those two bins.
 
 ---
 

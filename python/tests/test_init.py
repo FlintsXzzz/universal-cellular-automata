@@ -114,3 +114,32 @@ def test_float32_from_dict_requires_finite_in_range_values():
     with pytest.raises(SpecError) as ei:
         Simulation.from_dict(payload)
     assert ei.value.code == "bad_state"
+
+
+def test_centered_and_pattern_dimension_guards():
+    from uca_engine.core.grid import SpecError
+
+    model = {
+        "id": "gol_3d",
+        "name": "gol_3d",
+        "dimensions": 3,
+        "states": 2,
+        "dtype": "int32",
+        "neighborhood": {"type": "moore", "radius": 1},
+        "boundary": "dead",
+        "update": "synchronous",
+        "background": 0,
+        "rule": {"type": "life", "birth": [3], "survival": [2, 3]},
+    }
+    sim = Simulation(model, shape=(3, 4, 4), initialize=False)
+    with pytest.raises(SpecError) as ei:
+        sim.initialize({"type": "centered", "width": 2, "height": 2})
+    assert ei.value.path == "initialization"
+    with pytest.raises(SpecError):
+        sim.initialize({"type": "pattern", "name": "glider"})
+
+    # 1D centered remains in contract (the reference supports it).
+    m1 = {**model, "dimensions": 1}
+    s1 = Simulation(m1, shape=(9,), initialize=False)
+    s1.initialize({"type": "centered", "width": 3})
+    assert int(s1.grid.sum()) == 3

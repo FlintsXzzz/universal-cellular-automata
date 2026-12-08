@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -11,11 +13,38 @@ from .grid import SpecError, expand_offsets, validate_shape
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 SHARED_MODELS = _REPO_ROOT / "shared" / "models"
-SHARED_SCHEMAS = _REPO_ROOT / "shared" / "schemas"
 
 ALLOWED_BOUNDARY = {"periodic", "dead", "reflective", "clamp"}
 ALLOWED_UPDATE = {"synchronous", "sequential", "random"}
 ALLOWED_DTYPE = {"int32", "float32"}
+ALLOWED_CATEGORY = {
+    "classical",
+    "elementary",
+    "complex",
+    "continuous",
+    "scientific",
+    "custom",
+}
+ALLOWED_MODEL_KEYS = {
+    "id",
+    "name",
+    "category",
+    "description",
+    "reference",
+    "dimensions",
+    "states",
+    "dtype",
+    "neighborhood",
+    "boundary",
+    "background",
+    "update",
+    "rule",
+    "initialization",
+    "parameters",
+    "defaultSize",
+}
+ALLOWED_NEIGHBORHOOD_KEYS = {"type", "radius", "offsets"}
+_ID_RE = re.compile(r"^[a-z0-9_]+$")
 # Mirrors uca_engine.rules.REGISTRY; duplicated to keep spec.py import-cycle free.
 # tests/test_validation.py asserts the two stay in sync.
 KNOWN_RULE_TYPES = {
@@ -64,12 +93,41 @@ def validate_model(raw: dict) -> dict:
         raise SpecError("bad_model", "model must be a JSON object", "")
     model = dict(raw)
 
+    # The shared schema closes the top level; internal keys (``_offsets``) are
+    # added by this validator and are allowed on re-validation.
+    unknown = sorted(
+        k for k in model if not k.startswith("_") and k not in ALLOWED_MODEL_KEYS
+    )
+    if unknown:
+        raise SpecError("bad_model", f"unknown model field(s) {unknown}", unknown[0])
+
     mid = _require(model, "id", "id")
-    if not isinstance(mid, str) or not mid:
-        raise SpecError("bad_model", "id must be a non-empty string", "id")
+    if not isinstance(mid, str) or not 2 <= len(mid) <= 64 or _ID_RE.match(mid) is None:
+        raise SpecError(
+            "bad_model",
+            "id must match ^[a-z0-9_]+$ and be 2..64 characters",
+            "id",
+        )
     name = _require(model, "name", "name")
-    if not isinstance(name, str) or not name:
-        raise SpecError("bad_model", "name must be a non-empty string", "name")
+    if not isinstance(name, str) or not name or len(name) > 120:
+        raise SpecError(
+            "bad_model", "name must be a string of 1..120 characters", "name"
+        )
+    category = model.get("category")
+    if category is not None and category not in ALLOWED_CATEGORY:
+        raise SpecError(
+            "bad_model",
+            f"category must be one of {sorted(ALLOWED_CATEGORY)}",
+            "category",
+        )
+    for key, limit in (("description", 2000), ("reference", 500)):
+        value = model.get(key)
+        if value is not None and (not isinstance(value, str) or len(value) > limit):
+            raise SpecError(
+                "bad_model",
+                f"{key} must be a string of at most {limit} characters",
+                key,
+            )
 
     dims = _require(model, "dimensions", "dimensions")
     if not _is_int(dims) or dims not in (1, 2, 3):
@@ -96,6 +154,13 @@ def validate_model(raw: dict) -> dict:
     if not isinstance(nbh, dict) or "type" not in nbh:
         raise SpecError(
             "bad_model", "neighborhood must be an object with a type", "neighborhood"
+        )
+    unknown_nbh = sorted(set(nbh) - ALLOWED_NEIGHBORHOOD_KEYS)
+    if unknown_nbh:
+        raise SpecError(
+            "bad_neighborhood",
+            f"unknown neighborhood field(s) {unknown_nbh}",
+            "neighborhood",
         )
     radius = nbh.get("radius", 1)
     if not _is_int(radius):
@@ -228,6 +293,36 @@ def validate_model(raw: dict) -> dict:
             or sigma <= 0
         ):
             raise SpecError("bad_rule", f"sigma {sigma!r} must be > 0", "rule.sigma")
+        kernel_radius = rule.get("radius", 13)
+        if (
+            isinstance(kernel_radius, bool)
+            or not isinstance(kernel_radius, (int, float))
+            or not math.isfinite(kernel_radius)
+            or not 0 < kernel_radius <= 64
+        ):
+            raise SpecError(
+                "bad_rule",
+                f"continuous radius {kernel_radius!r} must be in (0, 64]",
+                "rule.radius",
+            )
+        # The kernel is sampled on the model's neighbourhood offsets (§5.10),
+        # so the neighbourhood must cover the whole Euclidean ball |d| <= R.
+        present = set(offsets)
+        reach = math.ceil(kernel_radius)
+        zero = (0,) * dims
+        for point in itertools.product(range(-reach, reach + 1), repeat=dims):
+            if point == zero:
+                continue
+            if (
+                math.sqrt(sum(v * v for v in point)) <= kernel_radius
+                and point not in present
+            ):
+                raise SpecError(
+                    "bad_rule",
+                    f"continuous kernel requires the neighbourhood to cover every "
+                    f"|d| <= {kernel_radius}; missing {list(point)}",
+                    "neighborhood",
+                )
     elif dtype != "int32":
         raise SpecError("bad_model", f"{rtype} rule requires dtype int32", "dtype")
     if rtype == "totalistic":

@@ -312,3 +312,56 @@ def test_duplicate_model_id_in_library_raises(tmp_path):
     with pytest.raises(SpecError) as ei:
         load_library(tmp_path)
     assert ei.value.code == "duplicate_model"
+
+
+def test_unknown_model_and_neighborhood_keys_rejected():
+    m = base()
+    m["surprise"] = 1
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_model"
+    assert ei.value.path == "surprise"
+
+    m = base()
+    m["neighborhood"] = {"type": "moore", "radius": 1, "torus": True}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_neighborhood"
+    assert ei.value.path == "neighborhood"
+
+
+def test_schema_identity_and_metadata_bounds():
+    for bad_id in ("Bad ID!", "t", "x" * 65):
+        m = base()
+        m["id"] = bad_id
+        with pytest.raises(SpecError) as ei:
+            validate_model(m)
+        assert ei.value.path == "id"
+
+    m = base()
+    m["category"] = "not-a-category"
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "category"
+
+    m = base()
+    m["name"] = "x" * 121
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "name"
+
+
+def test_continuous_neighborhood_must_cover_kernel_radius():
+    m = json.loads(json.dumps(LIB["lenia"]))
+    assert validate_model(m)["_offsets"]
+
+    m["rule"] = dict(m["rule"], radius=14)  # neighbourhood radius is 13
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_rule"
+    assert ei.value.path == "neighborhood"
+
+    m["rule"] = dict(m["rule"], radius=65)
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "rule.radius"

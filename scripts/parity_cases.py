@@ -446,7 +446,9 @@ def build_cases() -> list[dict]:
     # --------------------------------------------------------------- expression
     def expr_case(case_id, source, shape, update, boundary="dead", gens=4, seed=701):
         model = {
-            "id": case_id,
+            # Model ids follow the shared schema (^[a-z0-9_]+$); case ids may
+            # keep hyphens for readability.
+            "id": case_id.replace("-", "_"),
             "name": case_id,
             "dimensions": len(shape),
             "states": 2,

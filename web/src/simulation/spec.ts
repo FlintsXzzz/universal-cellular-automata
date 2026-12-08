@@ -44,6 +44,35 @@ export const ALLOWED_UPDATE: readonly string[] = [
 ];
 export const ALLOWED_DTYPE: readonly string[] = ["int32", "float32"];
 
+const ALLOWED_CATEGORY = new Set([
+  "classical",
+  "elementary",
+  "complex",
+  "continuous",
+  "scientific",
+  "custom",
+]);
+const ALLOWED_MODEL_KEYS = new Set([
+  "id",
+  "name",
+  "category",
+  "description",
+  "reference",
+  "dimensions",
+  "states",
+  "dtype",
+  "neighborhood",
+  "boundary",
+  "background",
+  "update",
+  "rule",
+  "initialization",
+  "parameters",
+  "defaultSize",
+]);
+const ALLOWED_NEIGHBORHOOD_KEYS = new Set(["type", "radius", "offsets"]);
+const ID_RE = /^[a-z0-9_]+$/;
+
 export const KNOWN_RULE_TYPES: readonly string[] = [
   "life",
   "generations",
@@ -114,8 +143,50 @@ export function validateModel(raw: unknown): ModelSpec {
   }
   const model: Record<string, unknown> = { ...raw };
 
+  // The shared schema closes the top level; keys added by validation
+  // (``_offsets``) start with an underscore and are allowed on re-validation.
+  for (const key of Object.keys(model)) {
+    if (!key.startsWith("_") && !ALLOWED_MODEL_KEYS.has(key)) {
+      throw new SpecError("bad_model", `unknown model field(s) ${key}`, key);
+    }
+  }
+
   const id = requireNonEmptyString(model, "id", "id");
+  if (id.length < 2 || id.length > 64 || !ID_RE.test(id)) {
+    throw new SpecError(
+      "bad_model",
+      "id must match ^[a-z0-9_]+$ and be 2..64 characters",
+      "id",
+    );
+  }
   const name = requireNonEmptyString(model, "name", "name");
+  if (name.length > 120) {
+    throw new SpecError("bad_model", "name must be at most 120 characters", "name");
+  }
+  const categoryRaw = model.category;
+  if (
+    categoryRaw !== undefined &&
+    (typeof categoryRaw !== "string" || !ALLOWED_CATEGORY.has(categoryRaw))
+  ) {
+    throw new SpecError(
+      "bad_model",
+      `category must be one of ${[...ALLOWED_CATEGORY].sort().join(", ")}`,
+      "category",
+    );
+  }
+  for (const [key, limit] of [
+    ["description", 2000],
+    ["reference", 500],
+  ] as const) {
+    const value = model[key];
+    if (value !== undefined && (typeof value !== "string" || value.length > limit)) {
+      throw new SpecError(
+        "bad_model",
+        `${key} must be a string of at most ${limit} characters`,
+        key,
+      );
+    }
+  }
 
   const dimsRaw = requireField(model, "dimensions", "dimensions");
   if (
@@ -155,6 +226,15 @@ export function validateModel(raw: unknown): ModelSpec {
     );
   }
   const nbh: Record<string, unknown> = nbhRaw;
+  for (const key of Object.keys(nbh)) {
+    if (!ALLOWED_NEIGHBORHOOD_KEYS.has(key)) {
+      throw new SpecError(
+        "bad_neighborhood",
+        `unknown neighborhood field(s) ${key}`,
+        "neighborhood",
+      );
+    }
+  }
   if (typeof nbh.type !== "string") {
     throw new SpecError(
       "bad_model",
@@ -322,6 +402,44 @@ export function validateModel(raw: unknown): ModelSpec {
     const sigma = rule.sigma === undefined ? 0.017 : rule.sigma;
     if (typeof sigma !== "number" || !Number.isFinite(sigma) || sigma <= 0) {
       throw new SpecError("bad_rule", `sigma ${String(sigma)} must be > 0`, "rule.sigma");
+    }
+    const kernelRadius = rule.radius === undefined ? 13 : rule.radius;
+    if (
+      typeof kernelRadius !== "number" ||
+      !Number.isFinite(kernelRadius) ||
+      kernelRadius <= 0 ||
+      kernelRadius > 64
+    ) {
+      throw new SpecError(
+        "bad_rule",
+        `continuous radius ${String(kernelRadius)} must be in (0, 64]`,
+        "rule.radius",
+      );
+    }
+    // The kernel is sampled on the model's neighbourhood offsets (§5.10), so
+    // the neighbourhood must cover the whole Euclidean ball |d| <= R.
+    const present = new Set(offsets.map((o) => o.join(",")));
+    const reach = Math.ceil(kernelRadius);
+    const findMissing = (prefix: number[]): number[] | null => {
+      if (prefix.length === dimensions) {
+        if (prefix.every((v) => v === 0)) return null;
+        const norm = Math.sqrt(prefix.reduce((s, v) => s + v * v, 0));
+        if (norm <= kernelRadius && !present.has(prefix.join(","))) return prefix;
+        return null;
+      }
+      for (let v = -reach; v <= reach; v++) {
+        const hit = findMissing([...prefix, v]);
+        if (hit) return hit;
+      }
+      return null;
+    };
+    const missing = findMissing([]);
+    if (missing) {
+      throw new SpecError(
+        "bad_rule",
+        `continuous kernel requires the neighbourhood to cover every |d| <= ${kernelRadius}; missing ${JSON.stringify(missing)}`,
+        "neighborhood",
+      );
     }
   } else if (dtype !== "int32") {
     throw new SpecError("bad_model", `${ruleType} rule requires dtype int32`, "dtype");

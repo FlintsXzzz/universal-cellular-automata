@@ -94,7 +94,7 @@ def test_fixture_inventory_is_stable():
 def test_expression_scalar_result_broadcasts_over_the_grid():
     """A constant expression must yield one value per cell, not a 0-d grid."""
     model = {
-        "id": "scalar-expr",
+        "id": "scalar_expr",
         "name": "scalar-expr",
         "dimensions": 2,
         "states": 2,
