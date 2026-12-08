@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Simulation } from "../src/simulation/simulation";
+import { runCase, type ParityCase } from "../scripts/parity_run";
 import type { ModelSpec } from "../src/simulation/types";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -21,43 +22,6 @@ const EXPECTED_BY_ID = new Map(EXPECTED.cases.map((c) => [c.id, c]));
 const UNSUPPORTED = new Set(EXPECTED.unsupported.map((c) => c.id));
 const OUT_OF_CONTRACT = new Set(EXPECTED.out_of_contract.map((c) => c.id));
 const TOL = 1e-6;
-
-interface ParityCase {
-  id: string;
-  category: string;
-  note: string;
-  rule: string;
-  model_id: string;
-  model: ModelSpec;
-  shape: number[];
-  generations: number;
-  seed: number;
-  dtype: string;
-  update: string;
-  boundary: string;
-  initial?: number[];
-  init?: Record<string, unknown> | null;
-  unsupported?: string | null;
-}
-
-function runCase(c: ParityCase): number[][] {
-  const sim = new Simulation(c.model, {
-    shape: c.shape,
-    seed: c.seed,
-    initialize: false,
-  });
-  if (c.init) {
-    sim.initialize(c.init);
-    return [Array.from(sim.grid.data)];
-  }
-  sim.initialize({ type: "from_array", data: c.initial });
-  const frames: number[][] = [];
-  for (let i = 0; i < c.generations; i++) {
-    sim.step();
-    frames.push(Array.from(sim.grid.data));
-  }
-  return frames;
-}
 
 function maxDelta(a: number[], b: number[]): number {
   let m = 0;
@@ -82,7 +46,9 @@ describe("cross-engine parity (reference-backed cases)", () => {
     it(`${c.id} matches the reference`, () => {
       const want = EXPECTED_BY_ID.get(c.id);
       expect(want).toBeDefined();
-      const got = runCase(c);
+      const result = runCase(c);
+      expect(result.error, result.error).toBeUndefined();
+      const got = result.frames as number[][];
       expect(got.length).toBe(want!.frames.length);
       expect(want!.frames.length).toBe(c.init ? 1 : c.generations);
       if (c.dtype === "float32") {

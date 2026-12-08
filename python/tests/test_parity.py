@@ -18,6 +18,7 @@ import pytest
 
 from uca_engine.core import Simulation
 from uca_engine.core.grid import axis_preimages
+from scripts.parity_run import flat, run_case
 
 ROOT = Path(__file__).resolve().parents[2]
 CASES = json.loads((ROOT / "shared" / "parity" / "cases.json").read_text())["cases"]
@@ -26,30 +27,6 @@ EXPECTED_BY_ID = {c["id"]: c for c in EXPECTED["cases"]}
 UNSUPPORTED = {c["id"] for c in EXPECTED["unsupported"]}
 OUT_OF_CONTRACT = {c["id"]: c["reason"] for c in EXPECTED["out_of_contract"]}
 TOL = 1e-6
-
-
-def _flat(sim) -> list[float]:
-    if sim.dtype is np.float32:
-        return [float(v) for v in sim.grid.reshape(-1)]
-    return [int(v) for v in sim.grid.reshape(-1)]
-
-
-def run_case(case: dict) -> list[list[float]]:
-    sim = Simulation(
-        case["model"],
-        shape=tuple(case["shape"]),
-        seed=int(case["seed"]),
-        initialize=False,
-    )
-    if case.get("init") is not None:
-        sim.initialize(case["init"])
-        return [_flat(sim)]
-    sim.initialize({"type": "from_array", "data": case["initial"]})
-    frames: list[list[float]] = []
-    for _ in range(int(case["generations"])):
-        sim.step()
-        frames.append(_flat(sim))
-    return frames
 
 
 def assert_frames(case: dict, got: list[list[float]], want: list[list[float]]) -> None:
@@ -71,7 +48,7 @@ def test_python_matches_reference(case):
     if case["id"] in UNSUPPORTED:
         pytest.skip("reference does not implement this case")
     want = EXPECTED_BY_ID[case["id"]]["frames"]
-    assert_frames(case, run_case(case), want)
+    assert_frames(case, run_case(case)["frames"], want)
 
 
 def test_fixture_inventory_is_stable():
@@ -185,7 +162,7 @@ def test_immediate_visibility_cases_are_order_sensitive(case):
         sim.model["update"] = update
         for _ in range(int(case["generations"])):
             sim.step()
-        return _flat(sim)
+        return flat(sim)
 
     assert run("synchronous") != run(case["update"]), (
         f"{case['id']} does not distinguish {case['update']} from synchronous"

@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "python"))
 from uca_engine.core.simulation import Simulation  # noqa: E402
 
 
-def _flat(sim) -> list:
+def flat(sim) -> list:
     if sim.dtype is np.float32:
         return [float(v) for v in sim.grid.reshape(-1)]
     return [int(v) for v in sim.grid.reshape(-1)]
@@ -40,7 +40,7 @@ def run_case(case: dict) -> dict:
     if case.get("init") is not None:
         sim.initialize(case["init"])
         return {
-            "frames": [_flat(sim)],
+            "frames": [flat(sim)],
             "generation": sim.generation,
             "rngState": sim.rng.get_state(),
         }
@@ -48,7 +48,7 @@ def run_case(case: dict) -> dict:
     frames = []
     for _ in range(int(case["generations"])):
         sim.step()
-        frames.append(_flat(sim))
+        frames.append(flat(sim))
     return {"frames": frames, "generation": sim.generation}
 
 

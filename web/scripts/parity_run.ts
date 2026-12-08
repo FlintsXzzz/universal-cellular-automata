@@ -4,23 +4,32 @@
  * Usage (from the repository root):
  *   web/node_modules/.bin/vite-node web/scripts/parity_run.ts <cases.json> <out.json> [case-id ...]
  *
- * This is a development harness, not part of the production bundle.
+ * This is a development harness, not part of the production bundle. The Vitest
+ * parity suite imports `runCase` from here so there is one runner, not two.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { Simulation } from "../src/simulation/simulation";
+import type { ModelSpec } from "../src/simulation/types";
 
-interface ParityCase {
+export interface ParityCase {
   id: string;
-  model: Record<string, unknown>;
+  category: string;
+  note: string;
+  rule: string;
+  model_id: string;
+  model: ModelSpec;
   shape: number[];
   generations: number;
   seed: number;
+  dtype: string;
+  update: string;
+  boundary: string;
   initial?: number[];
   init?: Record<string, unknown> | null;
   unsupported?: string | null;
 }
 
-interface CaseResult {
+export interface CaseResult {
   frames?: number[][];
   generation?: number;
   rngState?: number;
@@ -28,7 +37,7 @@ interface CaseResult {
   unsupported?: string;
 }
 
-function runCase(c: ParityCase): CaseResult {
+export function runCase(c: ParityCase): CaseResult {
   try {
     if (c.unsupported) return { unsupported: c.unsupported };
     const sim = new Simulation(c.model, {
@@ -75,4 +84,8 @@ function main(argv: string[]): number {
   return 0;
 }
 
-process.exitCode = main(process.argv);
+// Only run when executed as a script, not when imported by the test suite
+// (Vitest sets VITEST; vite-node does not).
+if (process.env.VITEST === undefined) {
+  process.exitCode = main(process.argv);
+}
