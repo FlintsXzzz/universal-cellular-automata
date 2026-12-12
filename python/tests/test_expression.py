@@ -167,3 +167,60 @@ def test_expression_coordinates_1d():
     sim2 = Simulation(coord_model("if(x == 2, 1, 0)", 1), shape=(6,))
     sim2.step()
     assert sim2.grid.tolist() == [0, 0, 1, 0, 0, 0]
+
+
+# ------------------------------------------------------- parser error edges
+def test_trailing_whitespace_is_ignored():
+    assert compile_expression("1 + 2   ")({}) == 3
+    assert compile_expression("   s + 1\t")({"s": 4}) == 5
+
+
+def test_unexpected_character_raises_bad_expression():
+    with pytest.raises(SpecError) as ei:
+        compile_expression("1 $ 2")
+    assert ei.value.code == "bad_expression"
+    assert "unexpected character" in ei.value.message
+
+
+def test_unclosed_paren_raises_bad_expression():
+    with pytest.raises(SpecError) as ei:
+        compile_expression("(1 + 2")
+    assert ei.value.code == "bad_expression"
+    assert "expected" in ei.value.message
+
+
+def test_trailing_token_raises_bad_expression():
+    with pytest.raises(SpecError) as ei:
+        compile_expression("1 2")
+    assert ei.value.code == "bad_expression"
+    assert "unexpected trailing token" in ei.value.message
+
+
+def test_unary_plus_is_a_noop():
+    assert compile_expression("+s")({"s": 5}) == 5
+    assert compile_expression("++s")({"s": 5}) == 5
+
+
+def test_keyword_in_primary_position_raises_bad_expression():
+    with pytest.raises(SpecError) as ei:
+        compile_expression("and")
+    assert ei.value.code == "bad_expression"
+    assert "unexpected keyword" in ei.value.message
+
+
+def test_r_call_with_arguments_rejected():
+    with pytest.raises(SpecError) as ei:
+        compile_expression("r(1)")
+    assert ei.value.code == "bad_expression"
+    assert "r() takes no arguments" in ei.value.message
+
+
+@pytest.mark.parametrize(
+    "src,arity",
+    [("min(1)", 2), ("floor(1, 2)", 1), ("if(1, 2)", 3)],
+)
+def test_function_arity_enforced(src, arity):
+    with pytest.raises(SpecError) as ei:
+        compile_expression(src)
+    assert ei.value.code == "bad_expression"
+    assert f"expects {arity} arguments" in ei.value.message
