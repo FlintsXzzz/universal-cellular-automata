@@ -2,11 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from uca_engine import Simulation
-from uca_engine.visualization import render_frame, save_gif, save_png, state_palette
+from uca_engine.visualization import (
+    render_frame,
+    save_frames_png,
+    save_gif,
+    save_png,
+    state_palette,
+)
 from uca_engine.visualization.colormap import viridis
 
 
@@ -64,3 +72,27 @@ def test_save_gif_writes_nonempty_file(tmp_path):
     save_gif(p, sim, steps=5, fps=10)
     assert p.exists()
     assert p.stat().st_size > 1024
+
+
+def test_save_frames_png_writes_requested_frames_and_creates_dir(tmp_path):
+    sim = Simulation("game_of_life", shape=(16, 16), seed=2, initialize=True)
+    out_dir = tmp_path / "nested" / "frames"
+    saved = save_frames_png(out_dir, sim, steps=3)
+
+    assert [Path(p).name for p in saved] == [
+        "frame_0000.png",
+        "frame_0001.png",
+        "frame_0002.png",
+    ]
+    for p in saved:
+        written = Path(p)
+        assert written.exists()
+        assert written.stat().st_size > 1024
+        assert written.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+def test_save_frames_png_single_step_writes_one_frame(tmp_path):
+    sim = Simulation("game_of_life", shape=(16, 16), seed=2, initialize=False)
+    saved = save_frames_png(tmp_path / "frames", sim, steps=1)
+    assert len(saved) == 1
+    assert (tmp_path / "frames" / "frame_0000.png").exists()
