@@ -187,3 +187,78 @@ def test_cli_render_without_matplotlib_is_structured_error(
     assert "error[missing_viz]" in captured.err
     assert "[viz]" in captured.err
     assert "Traceback" not in captured.err
+
+
+@pytest.mark.parametrize("init", ["empty", "centered"])
+def test_cli_run_empty_and_centered_init(init, capsys):
+    rc = main(["run", "game_of_life", "--steps", "2", "--seed", "1", "--init", init])
+    assert rc == 0
+    assert "population" in capsys.readouterr().out
+
+
+def test_cli_run_csv_and_json_outputs(tmp_path, capsys):
+    csv_path = tmp_path / "history.csv"
+    json_path = tmp_path / "final.json"
+    rc = main(
+        [
+            "run",
+            "game_of_life",
+            "--steps",
+            "2",
+            "--seed",
+            "1",
+            "--csv",
+            str(csv_path),
+            "--json",
+            str(json_path),
+        ]
+    )
+    assert rc == 0
+    capsys.readouterr()
+
+    lines = csv_path.read_text().strip().splitlines()
+    assert lines[0] == "generation,population,density,entropy,ms"
+    assert len(lines) == 3  # header + one row per generation
+
+    payload = json.loads(json_path.read_text())
+    assert payload["model"] == "game_of_life"
+    assert payload["generation"] == 2
+    assert "population" in payload["statistics"]
+
+
+def test_cli_rejects_non_numeric_steps(capsys):
+    err = _usage_error(["run", "game_of_life", "--steps", "abc"], capsys)
+    assert "--steps" in err
+    assert "expected an integer" in err
+
+
+def test_cli_rejects_non_numeric_density(capsys):
+    err = _usage_error(["run", "game_of_life", "--density", "abc"], capsys)
+    assert "--density" in err
+    assert "expected a number" in err
+
+
+def test_cli_experiment_bad_json_returns_one(tmp_path, capsys):
+    cfg = tmp_path / "broken.json"
+    cfg.write_text("{not json")
+    rc = main(["experiment", str(cfg), "--out", str(tmp_path / "out")])
+    assert rc == 1
+    captured = capsys.readouterr()
+    assert "error[bad_json]" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_cli_experiment_non_object_config_returns_one(tmp_path, capsys):
+    cfg = tmp_path / "list.json"
+    cfg.write_text(json.dumps([1, 2, 3]))
+    rc = main(["experiment", str(cfg), "--out", str(tmp_path / "out")])
+    assert rc == 1
+    assert "error[bad_config]" in capsys.readouterr().err
+
+
+def test_cli_validate_missing_file_returns_one(tmp_path, capsys):
+    rc = main(["validate", str(tmp_path / "does-not-exist.json")])
+    assert rc == 1
+    captured = capsys.readouterr()
+    assert "error[bad_path]" in captured.err
+    assert "Traceback" not in captured.err
