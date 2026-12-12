@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 
 import pytest
 
@@ -365,3 +366,126 @@ def test_continuous_neighborhood_must_cover_kernel_radius():
     with pytest.raises(SpecError) as ei:
         validate_model(m)
     assert ei.value.path == "rule.radius"
+
+
+# ------------------------------------------------- field-shape guard branches
+@pytest.mark.parametrize(
+    "field,value",
+    [("description", "x" * 2001), ("description", 42), ("reference", "y" * 501)],
+)
+def test_description_and_reference_bounds_are_enforced(field, value):
+    m = base()
+    m[field] = value
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_model"
+    assert ei.value.path == field
+
+
+def test_unknown_dtype_rejected():
+    m = base()
+    m["dtype"] = "int128"
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "dtype"
+
+
+@pytest.mark.parametrize("neighborhood", ["moore", {}, []])
+def test_neighborhood_must_be_object_with_type(neighborhood):
+    m = base()
+    m["neighborhood"] = neighborhood
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "neighborhood"
+
+
+@pytest.mark.parametrize(
+    "offsets",
+    [
+        "1,0",  # offsets itself is a string, not a list
+        5,  # offsets itself is not iterable
+        ["1,0"],  # offset entry is a string
+        [5],  # offset entry is not a sequence
+    ],
+)
+def test_custom_neighborhood_offsets_shape_errors(offsets):
+    m = base()
+    m["neighborhood"] = {"type": "custom", "offsets": offsets}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_neighborhood"
+    assert ei.value.path == "neighborhood.offsets"
+
+
+def test_totalistic_rule_without_table_rejected():
+    m = base()
+    m["rule"] = {"type": "totalistic"}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_rule"
+    assert ei.value.path == "rule.table"
+
+
+def test_expression_rule_without_source_rejected():
+    m = base()
+    m["rule"] = {"type": "expression"}
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_rule"
+    assert ei.value.path == "rule.source"
+
+
+@pytest.mark.parametrize("rule", ["life", {}, []])
+def test_rule_must_be_object_with_type(rule):
+    m = base()
+    m["rule"] = rule
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "rule"
+
+
+@pytest.mark.parametrize("background", [True, "zero"])
+def test_non_numeric_background_rejected(background):
+    m = base()
+    m["background"] = background
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_model"
+    assert ei.value.path == "background"
+
+
+def test_non_finite_background_rejected():
+    m = base()
+    m["background"] = math.inf
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_model"
+    assert ei.value.path == "background"
+
+
+def test_non_object_parameters_rejected():
+    m = base()
+    m["parameters"] = ["rule.birth"]
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.path == "parameters"
+
+
+def test_non_object_default_size_rejected():
+    m = base()
+    m["defaultSize"] = [8, 8]
+    with pytest.raises(SpecError) as ei:
+        validate_model(m)
+    assert ei.value.code == "bad_default_size"
+    assert ei.value.path == "defaultSize"
+
+
+@pytest.mark.parametrize("raw", [["not", "a", "model"], "game_of_life", 42])
+def test_non_dict_model_rejected(raw):
+    with pytest.raises(SpecError) as ei:
+        validate_model(raw)
+    assert ei.value.code == "bad_model"
+
+
+def test_load_library_missing_directory_returns_empty(tmp_path):
+    assert load_library(tmp_path / "missing-dir") == {}
