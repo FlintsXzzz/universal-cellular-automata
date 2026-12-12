@@ -106,3 +106,18 @@ def test_dotted_parameter_override_bad_path_raises_spec_error():
     with pytest.raises(SpecError) as ei:
         set_parameter(LIB["game_of_life"], "rule.nope", 1)
     assert ei.value.code == "bad_parameter_path"
+
+
+def test_dotted_parameter_override_empty_path_raises_spec_error():
+    for path in ("", "."):
+        with pytest.raises(SpecError) as ei:
+            set_parameter(LIB["forest_fire"], path, 1)
+        assert ei.value.code == "bad_parameter_path"
+
+
+def test_dotted_parameter_override_through_scalar_raises_spec_error():
+    # rule.growth is a number, so descending through it must fail cleanly
+    # rather than raising AttributeError/TypeError.
+    with pytest.raises(SpecError) as ei:
+        set_parameter(LIB["forest_fire"], "rule.growth.deeper", 1)
+    assert ei.value.code == "bad_parameter_path"

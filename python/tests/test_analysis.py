@@ -85,3 +85,16 @@ def test_entropy_series_reflects_state_distribution():
     assert len(series) == 2
     # p = (0.5, 0.25, 0.25) -> H = -sum(p log2 p) = 1.5 bits
     assert series[0] == pytest.approx(1.5)
+
+
+def test_detect_period_needs_at_least_two_grids():
+    g = np.zeros((4, 4), dtype=np.int32)
+    assert detect_period([]) is None
+    assert detect_period([g]) is None
+
+
+def test_population_series_float_grid_uses_half_threshold():
+    above = np.array([[0.6, 0.4], [1.0, 0.0]])
+    boundary = np.array([[0.5, 0.51]])
+    # Strictly greater than 0.5 counts; exactly 0.5 does not.
+    assert population_series([above, boundary]) == [2, 1]
