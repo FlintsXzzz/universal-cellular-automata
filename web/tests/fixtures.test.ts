@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Simulation } from "../src/simulation/simulation";
 import { loadLibrary } from "../src/simulation/spec";
 import type { ModelSpec } from "../src/simulation/types";
 
-const HERE = fileURLToPath(new URL(".", import.meta.url));
+const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, "..", "..");
 const MANIFEST_PATH = join(ROOT, "shared", "fixtures", "manifest.json");
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Simulation } from "../src/simulation/simulation";
 
@@ -13,7 +13,7 @@ import { Simulation } from "../src/simulation/simulation";
  * are derived from the reference PRNG, so this suite pins the count itself.
  */
 
-const HERE = fileURLToPath(new URL(".", import.meta.url));
+const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE_PATH = join(
   HERE,
   "..",
