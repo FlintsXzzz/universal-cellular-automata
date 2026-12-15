@@ -4,6 +4,7 @@ import { Simulation } from "../src/simulation/simulation";
 import { SpecError } from "../src/simulation/errors";
 import { expandOffsets } from "../src/simulation/neighborhood";
 import { Grid } from "../src/simulation/grid";
+import { validateShape } from "../src/simulation/shape";
 import { buildRule } from "../src/simulation/rules";
 import type { ModelSpec } from "../src/simulation/types";
 
@@ -78,6 +79,13 @@ describe("Model validation (docs/SEMANTICS.md section 9)", () => {
   it("rejects oversized grids and shape mismatches", () => {
     expect(() => new Simulation("game_of_life", { shape: [8192, 8192], initialize: false })).toThrow(SpecError);
     expect(() => new Simulation("game_of_life", { shape: [4], initialize: false })).toThrow(SpecError);
+  });
+
+  it("accepts a shape exactly at MAX_CELLS and rejects one cell over", () => {
+    // MAX_CELLS is 1 << 24 = 4096 * 4096; validateShape is pure arithmetic,
+    // so this boundary needs no grid allocation.
+    expect(validateShape([4096, 4096], 2)).toEqual([4096, 4096]);
+    expect(() => validateShape([4096, 4097], 2)).toThrow(SpecError);
   });
 
   it("throws unknown_model for unknown ids", () => {

@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from uca_engine.core.grid import (
+    MAX_CELLS,
     MAX_OFFSETS,
     SpecError,
     accumulate_counts,
@@ -94,6 +95,20 @@ def test_validate_shape_rejects_nonpositive_axis():
     with pytest.raises(SpecError) as ei:
         validate_shape((4, 0), 2)
     assert _code(ei) == "bad_shape"
+
+
+def test_validate_shape_accepts_exactly_max_cells():
+    # Pure shape arithmetic: no grid is allocated at this boundary.
+    side = int(MAX_CELLS**0.5)
+    assert side * side == MAX_CELLS
+    assert validate_shape((side, side), 2) == (side, side)
+
+
+def test_validate_shape_rejects_one_cell_over_max():
+    side = int(MAX_CELLS**0.5)
+    with pytest.raises(SpecError) as ei:
+        validate_shape((side, side + 1), 2)
+    assert _code(ei) == "too_large"
 
 
 def test_pad_grid_rejects_unknown_boundary():
