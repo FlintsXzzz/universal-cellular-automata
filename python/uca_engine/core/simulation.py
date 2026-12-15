@@ -240,7 +240,16 @@ class Simulation:
                 "pattern initialization requires a name",
                 "initialization.name",
             )
-        path = _PATTERNS_DIR / f"{name}.json"
+        # The name is user input: never let it escape the patterns directory
+        # (e.g. "../../etc/passwd" or an absolute path).
+        patterns_dir = _PATTERNS_DIR.resolve()
+        path = (patterns_dir / f"{name}.json").resolve()
+        if not path.is_relative_to(patterns_dir):
+            raise SpecError(
+                "bad_init",
+                f"pattern name {name!r} escapes the patterns directory",
+                "initialization.name",
+            )
         if not path.exists():
             raise SpecError(
                 "bad_init", f"unknown pattern {name!r}", "initialization.name"

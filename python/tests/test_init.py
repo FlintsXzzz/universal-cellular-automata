@@ -63,6 +63,17 @@ def test_pattern_initialization_places_cells():
     assert sim.grid[2, 3] == 1  # glider's top-left cell offset
 
 
+@pytest.mark.parametrize("name", ["../../etc/passwd", "/etc/passwd"])
+def test_pattern_name_cannot_escape_patterns_dir(name):
+    from uca_engine.core.grid import SpecError
+
+    sim = Simulation("game_of_life", shape=(4, 4), initialize=False)
+    with pytest.raises(SpecError) as ei:
+        sim.initialize({"type": "pattern", "name": name})
+    assert ei.value.code == "bad_init"
+    assert ei.value.path == "initialization.name"
+
+
 def test_empty_initialization_fills_background():
     from uca_engine.core.spec import load_library
 

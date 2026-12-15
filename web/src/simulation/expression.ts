@@ -25,6 +25,9 @@ type EvalFn = (env: ExpressionEnv) => number;
 const KEYWORDS = new Set(["and", "or", "not"]);
 const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 const ALLOWED_VARS = new Set(["s", "n", "t", "x", "y", "z", "g"]);
+// Nesting limit for the recursive-descent parser. The Python parser must use
+// the same cap (python/uca_engine/rules/expression.py) for parity.
+const MAX_DEPTH = 100;
 
 interface FuncDef {
   arity: number;
@@ -85,8 +88,24 @@ function tokenize(src: string): Token[] {
 
 class Parser {
   private i = 0;
+  private depth = 0;
 
   constructor(private readonly tokens: Token[]) {}
+
+  private descend(): void {
+    this.depth += 1;
+    if (this.depth > MAX_DEPTH) {
+      throw new SpecError(
+        "bad_expression",
+        `expression nested too deeply (limit ${MAX_DEPTH})`,
+        "rule.source",
+      );
+    }
+  }
+
+  private ascend(): void {
+    this.depth -= 1;
+  }
 
   private peek(): Token {
     return this.tokens[this.i];
@@ -144,7 +163,10 @@ class Parser {
     const t = this.peek();
     if (t.type === "id" && t.value === "not") {
       this.take();
-      return { tag: "un", op: "not", a: this.parseNot() };
+      this.descend();
+      const node = { tag: "un" as const, op: "not" as const, a: this.parseNot() };
+      this.ascend();
+      return node;
     }
     return this.parseCmp();
   }
@@ -193,11 +215,17 @@ class Parser {
     const t = this.peek();
     if (t.type === "op" && t.value === "-") {
       this.take();
-      return { tag: "un", op: "neg", a: this.parseUnary() };
+      this.descend();
+      const node = { tag: "un" as const, op: "neg" as const, a: this.parseUnary() };
+      this.ascend();
+      return node;
     }
     if (t.type === "op" && t.value === "+") {
       this.take();
-      return this.parseUnary();
+      this.descend();
+      const node = this.parseUnary();
+      this.ascend();
+      return node;
     }
     return this.parsePrimary();
   }
@@ -220,10 +248,14 @@ class Parser {
         this.take();
         const args: ExprNode[] = [];
         if (!(this.peek().type === "op" && this.peek().value === ")")) {
+          this.descend();
           args.push(this.parseOr());
+          this.ascend();
           while (this.peek().type === "op" && this.peek().value === ",") {
             this.take();
+            this.descend();
             args.push(this.parseOr());
+            this.ascend();
           }
         }
         this.expectOp(")");
@@ -232,7 +264,9 @@ class Parser {
       return { tag: "var", v: t.value };
     }
     if (t.type === "op" && t.value === "(") {
+      this.descend();
       const node = this.parseOr();
+      this.ascend();
       this.expectOp(")");
       return node;
     }
@@ -373,6 +407,19 @@ function compileNode(node: ExprNode): EvalFn {
 
 export function compileExpression(src: string): EvalFn {
   const tokens = tokenize(src);
-  const tree = new Parser(tokens).parse();
+  let tree: ExprNode;
+  try {
+    tree = new Parser(tokens).parse();
+  } catch (err) {
+    // Backstop: never leak a stack overflow to the caller.
+    if (err instanceof RangeError) {
+      throw new SpecError(
+        "bad_expression",
+        "expression nested too deeply",
+        "rule.source",
+      );
+    }
+    throw err;
+  }
   return compileNode(tree);
 }
