@@ -74,6 +74,41 @@ def test_pattern_name_cannot_escape_patterns_dir(name):
     assert ei.value.path == "initialization.name"
 
 
+@pytest.mark.parametrize("name", ["..\\..\\etc\\passwd", "%2e%2e/%2e%2e/etc/passwd"])
+def test_pattern_name_with_non_separator_traversal_is_literal(name):
+    # On POSIX, backslash and percent-encoding are ordinary filename
+    # characters: the name stays inside the patterns directory and resolves
+    # to no file (unknown pattern) rather than escaping.
+    from uca_engine.core.grid import SpecError
+
+    sim = Simulation("game_of_life", shape=(4, 4), initialize=False)
+    with pytest.raises(SpecError) as ei:
+        sim.initialize({"type": "pattern", "name": name})
+    assert ei.value.code == "bad_init"
+    assert "unknown pattern" in ei.value.message
+
+
+def test_pattern_name_cannot_escape_through_a_symlink(tmp_path, monkeypatch):
+    # resolve() follows symlinks, so containment must be checked on the
+    # resolved target, not just on the literal path components.
+    import uca_engine.core.simulation as sim_mod
+    from uca_engine.core.grid import SpecError
+
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "evil.json").write_text("{}")
+    patterns = tmp_path / "patterns"
+    patterns.mkdir()
+    (patterns / "link").symlink_to(outside)
+    monkeypatch.setattr(sim_mod, "_PATTERNS_DIR", patterns)
+
+    sim = Simulation("game_of_life", shape=(4, 4), initialize=False)
+    with pytest.raises(SpecError) as ei:
+        sim.initialize({"type": "pattern", "name": "link/evil"})
+    assert ei.value.code == "bad_init"
+    assert "escapes" in ei.value.message
+
+
 def test_empty_initialization_fills_background():
     from uca_engine.core.spec import load_library
 

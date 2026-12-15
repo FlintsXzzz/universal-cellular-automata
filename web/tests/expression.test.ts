@@ -71,6 +71,15 @@ describe("Expression parser/evaluator (docs/SEMANTICS.md section 5.11)", () => {
     const src = "(".repeat(depth) + "1+2" + ")".repeat(depth);
     expect(compileExpression(src)(env())).toBe(3);
   });
+
+  it("accepts nesting exactly at the depth limit and rejects one past it", () => {
+    // MAX_DEPTH is 100 in src/simulation/expression.ts; the check is
+    // `depth > MAX_DEPTH`, so exactly at the cap must still parse.
+    const atLimit = "(".repeat(100) + "1+2" + ")".repeat(100);
+    expect(compileExpression(atLimit)(env())).toBe(3);
+    const overLimit = "(".repeat(101) + "1" + ")".repeat(101);
+    expect(() => compileExpression(overLimit)).toThrow(SpecError);
+  });
 });
 
 // --- coordinate bindings (regression: 3D y/z were both mapped to axis 0) ----

@@ -7,7 +7,7 @@ import pytest
 
 from uca_engine import Simulation
 from uca_engine.core.grid import SpecError
-from uca_engine.rules.expression import compile_expression
+from uca_engine.rules.expression import MAX_DEPTH, compile_expression
 
 
 def expr_model(source: str, **kw):
@@ -112,6 +112,21 @@ def test_nesting_below_limit_still_parses():
     depth = 90
     src = "(" * depth + "1+2" + ")" * depth
     assert compile_expression(src)({}) == 3
+
+
+def test_nesting_at_limit_still_parses():
+    # MAX_DEPTH parens: the check is `depth > MAX_DEPTH`, so exactly at the
+    # cap must still parse.
+    src = "(" * MAX_DEPTH + "1+2" + ")" * MAX_DEPTH
+    assert compile_expression(src)({}) == 3
+
+
+def test_nesting_one_over_limit_raises():
+    depth = MAX_DEPTH + 1
+    with pytest.raises(SpecError) as ei:
+        compile_expression("(" * depth + "1" + ")" * depth)
+    assert ei.value.code == "bad_expression"
+    assert "nested too deeply" in ei.value.message
 
 
 def test_unknown_function_raises():
