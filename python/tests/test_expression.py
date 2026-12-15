@@ -97,6 +97,23 @@ def test_syntax_error_raises_spec_error():
         compile_expression("if(n==3,")
 
 
+@pytest.mark.parametrize(
+    "src",
+    ["(" * 500 + "1" + ")" * 500, "not " * 500 + "s", "-" * 500 + "s"],
+)
+def test_deeply_nested_expression_raises_spec_error_not_recursion(src):
+    with pytest.raises(SpecError) as ei:
+        compile_expression(src)
+    assert ei.value.code == "bad_expression"
+    assert "nested too deeply" in ei.value.message
+
+
+def test_nesting_below_limit_still_parses():
+    depth = 90
+    src = "(" * depth + "1+2" + ")" * depth
+    assert compile_expression(src)({}) == 3
+
+
 def test_unknown_function_raises():
     with pytest.raises(SpecError):
         compile_expression("bogus(1)")

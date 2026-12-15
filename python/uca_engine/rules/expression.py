@@ -21,6 +21,9 @@ _TOKEN_RE = re.compile(
 
 KEYWORDS = {"and", "or", "not"}
 CONSTANTS = {"pi": math.pi, "e": math.e}
+# Nesting limit for the recursive-descent parser. The TypeScript parser must
+# use the same cap (web/src/simulation/expression.ts) for parity.
+MAX_DEPTH = 100
 
 
 def _tokenize(src: str) -> list[tuple[str, str]]:
@@ -52,6 +55,19 @@ class _Parser:
         self.t = tokens
         self.i = 0
         self.src = src
+        self.depth = 0
+
+    def _descend(self) -> None:
+        self.depth += 1
+        if self.depth > MAX_DEPTH:
+            raise SpecError(
+                "bad_expression",
+                f"expression nested too deeply (limit {MAX_DEPTH})",
+                "rule.source",
+            )
+
+    def _ascend(self) -> None:
+        self.depth -= 1
 
     def peek(self) -> tuple[str, str]:
         return self.t[self.i]
@@ -94,7 +110,10 @@ class _Parser:
     def parse_not(self):
         if self.peek() == ("id", "not"):
             self.take()
-            return ("un", "not", self.parse_not())
+            self._descend()
+            node = ("un", "not", self.parse_not())
+            self._ascend()
+            return node
         return self.parse_cmp()
 
     def parse_cmp(self):
@@ -122,10 +141,16 @@ class _Parser:
     def parse_unary(self):
         if self.peek() == ("op", "-"):
             self.take()
-            return ("un", "neg", self.parse_unary())
+            self._descend()
+            node = ("un", "neg", self.parse_unary())
+            self._ascend()
+            return node
         if self.peek() == ("op", "+"):
             self.take()
-            return self.parse_unary()
+            self._descend()
+            node = self.parse_unary()
+            self._ascend()
+            return node
         return self.parse_primary()
 
     def parse_primary(self):
@@ -141,15 +166,21 @@ class _Parser:
                 self.take()
                 args = []
                 if self.peek() != ("op", ")"):
+                    self._descend()
                     args.append(self.parse_or())
+                    self._ascend()
                     while self.peek() == ("op", ","):
                         self.take()
+                        self._descend()
                         args.append(self.parse_or())
+                        self._ascend()
                 self.expect(")")
                 return ("call", val, args)
             return ("var", val)
         if kind == "op" and val == "(":
+            self._descend()
             node = self.parse_or()
+            self._ascend()
             self.expect(")")
             return node
         raise SpecError("bad_expression", f"unexpected token {val!r}", "rule.source")
@@ -273,10 +304,18 @@ def _compile_node(node) -> Callable[[dict], Any]:
     raise SpecError("bad_expression", "invalid expression tree", "rule.source")
 
 
-def compile_expression(src: str) -> Callable[[dict], Any]:
+def _parse(src: str):
     tokens = _tokenize(src)
-    tree = _Parser(tokens, src).parse()
-    return _compile_node(tree)
+    try:
+        return _Parser(tokens, src).parse()
+    except RecursionError as exc:  # backstop: never leak a stack overflow
+        raise SpecError(
+            "bad_expression", "expression nested too deeply", "rule.source"
+        ) from exc
+
+
+def compile_expression(src: str) -> Callable[[dict], Any]:
+    return _compile_node(_parse(src))
 
 
 def ast_to_dict(node) -> dict:
@@ -299,4 +338,4 @@ def ast_to_dict(node) -> dict:
 
 
 def parse_ast(src: str) -> dict:
-    return ast_to_dict(_Parser(_tokenize(src), src).parse())
+    return ast_to_dict(_parse(src))

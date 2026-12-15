@@ -57,6 +57,20 @@ describe("Expression parser/evaluator (docs/SEMANTICS.md section 5.11)", () => {
     expect(() => compileExpression("bogus(1)")).toThrow(SpecError);
     expect(() => compileExpression("qq + 1")).toThrow(SpecError);
   });
+
+  it("rejects expressions nested beyond the depth limit with SpecError", () => {
+    expect(() => compileExpression("(".repeat(500) + "1" + ")".repeat(500))).toThrow(
+      SpecError,
+    );
+    expect(() => compileExpression("not ".repeat(500) + "s")).toThrow(SpecError);
+    expect(() => compileExpression("-".repeat(500) + "s")).toThrow(SpecError);
+  });
+
+  it("accepts nesting below the limit", () => {
+    const depth = 90;
+    const src = "(".repeat(depth) + "1+2" + ")".repeat(depth);
+    expect(compileExpression(src)(env())).toBe(3);
+  });
 });
 
 // --- coordinate bindings (regression: 3D y/z were both mapped to axis 0) ----
