@@ -1,5 +1,7 @@
 # Correction log — UCA research dossier
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Correction pass:** 2026-12-03  
 **Scope:** corrections to the existing `docs/research/` dossier after independent primary-source revalidation. This log is the authoritative record of what changed and why. Original audit documents are preserved as historical records with banners; their conclusions were not silently rewritten.  
 **Safety:** no application source, tests, fixtures, package metadata, or license files were modified. No package was installed and no candidate code was copied. Git remains `master` with no commits and all files untracked.

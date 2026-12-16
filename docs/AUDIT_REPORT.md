@@ -1,5 +1,7 @@
 # Engineering & scientific audit
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 Repo: `/home/hype/projects/universal-cellular-automata` (`git init`, **no commits**, nothing tracked).
 Scope requested: mathematical correctness, transition rules, neighbourhoods, boundaries,
 synchronous updates, JS↔Python consistency, mobile performance, dependencies, security,

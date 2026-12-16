@@ -1,5 +1,7 @@
 # Final roadmap — evidence-backed engineering plan
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Consolidation date:** 2026-12-03  
 **Basis:** verified UCA baseline (`RESEARCH_CONSOLIDATION.md`), corrections (`CORRECTION_LOG.md`), and ADR dispositions (`ADR_DECISION_REGISTER.md`).  
 **Rules:** no calendar dates or time estimates; no feature is approved by appearing here; complexity is engineering judgment; every item names a validation method.  

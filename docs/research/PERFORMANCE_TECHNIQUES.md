@@ -1,5 +1,7 @@
 # Performance techniques for UCA Engine
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01. **Scope:** CPU, SIMD, native extensions, WebAssembly, Web Workers, SharedArrayBuffer, sparse/chunked grids, GPU acceleration, rendering, memory, and benchmarking. This is an evidence review, not an implementation change. No application source code was modified.
 
 ## 1. Evidence policy

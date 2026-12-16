@@ -1,5 +1,7 @@
 # Research summary
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 ## 1. Executive summary
 
 UCA Engine already has a **strong correctness core**. The most important finding is not that it lacks features; it is that its normative cross-language contract is stronger than most inspected open-source CA projects.

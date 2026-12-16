@@ -1,5 +1,7 @@
 # Project Comparison — UCA Engine vs Open-Source Cellular Automata Projects
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01  
 **Scope:** evidence-based comparison of shortlisted open-source projects against UCA Engine `/home/hype/projects/universal-cellular-automata`. This is technical due diligence, not legal advice.  
 **Baseline:** see `UCA_ENGINE_BASELINE.md`. UCA verification on this machine: `scripts/verify.sh` passed, Python `201 passed`, web `93 passed`, fixtures byte-identical, `all gates green`, `passed: 7 failed: 0`; host `Linux 6.18.58.1-microsoft-standard-WSL2 x86_64`, Node `v24.21.0`, Python `3.14.4`.  

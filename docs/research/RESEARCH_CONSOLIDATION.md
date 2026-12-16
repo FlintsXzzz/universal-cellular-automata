@@ -1,5 +1,7 @@
 # Research consolidation — verified UCA baseline and corrected landscape
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Consolidation date:** 2026-12-03  
 **Purpose:** replace the conflicting parts of the original dossier with one evidence-backed reference. This document does not implement anything, does not select a license, and does not treat external projects as approved dependencies.  
 **Evidence rule:** a claim is `VERIFIED` only when it was checked against a primary source in this pass; `PROJECT_REPORTED` means the project says it but this review did not reproduce it; `UNVERIFIED` means no adequate source was found; `UNKNOWN` means the evidence is insufficient to decide.

@@ -1,5 +1,7 @@
 # Technical idea classification — evidence, scope, and recommendation
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 > **Historical audit record (2026-12-01), preserved for traceability.** This classification records the audit as performed; it is not silently rewritten. Post-audit corrections and the consolidated technique view are in `CORRECTION_LOG.md` and `RESEARCH_CONSOLIDATION.md`. Where this document and those newer evidence-backed records differ, the newer record supersedes it.
 
 **Audit date:** 2026-12-01  

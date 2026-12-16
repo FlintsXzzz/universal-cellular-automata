@@ -1,5 +1,7 @@
 # Adoption roadmap
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 ## 1. Recommendation in one paragraph
 
 Keep UCA's current normative contract and verify pipeline. Build on **CellPyLib** for Python-only API ideas, **DynamicGrids.jl** for rule/grid architecture, **GOLDE** for sparse HashLife techniques, **js-revca** for reversible CA, **CAX** for JAX/AI research, and **Vivarium/gpu-io** for browser GPU architecture. Do not copy source from projects with unclear licensing. UCA's own license is **undecided**; no license is selected or changed by this dossier. First fix correctness and add safe optimization flags, then add workers, then evaluate WebGPU only behind equivalence tests and benchmarks. Put feature scope in a separate feature track.

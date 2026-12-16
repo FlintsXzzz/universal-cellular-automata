@@ -1,5 +1,7 @@
 # Architecture Deep Dive — Cellular Automata Engines Relevant to UCA Engine
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01. Source-level inspection uses repository paths/symbols where verified; no source code copied. Unknown items are marked. Baseline UCA facts are from `UCA_ENGINE_BASELINE.md`.
 
 ## 1. UCA Engine reference architecture

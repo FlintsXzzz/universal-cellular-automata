@@ -1,5 +1,7 @@
 # Research quality audit — UCA open-source cellular automata dossier
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 > **Historical audit record (2026-12-01), preserved for traceability.** This document records the independent audit as performed; its conclusions are not silently rewritten. Corrections applied after this audit, ADR dispositions, and the consolidated baseline are in `CORRECTION_LOG.md`, `ADR_DECISION_REGISTER.md`, `RESEARCH_CONSOLIDATION.md`, `FINAL_RESEARCH_AUDIT.md`, and `FINAL_ROADMAP.md`. Where this document and those newer evidence-backed records differ, the newer record supersedes it.
 
 **Audit date:** 2026-12-01  

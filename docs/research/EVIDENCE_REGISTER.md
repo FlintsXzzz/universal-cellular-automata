@@ -1,5 +1,7 @@
 # Evidence register — independent UCA research audit
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 > **Historical audit record (2026-12-01), preserved for traceability.** This register records evidence gathered during the independent audit; it is not silently rewritten. Post-audit corrections and the canonical claim-to-source mapping are in `CORRECTION_LOG.md` and `RESEARCH_CONSOLIDATION.md`. Where this document and those newer evidence-backed records differ, the newer record supersedes it.
 
 **Audit snapshot:** 2026-12-01  

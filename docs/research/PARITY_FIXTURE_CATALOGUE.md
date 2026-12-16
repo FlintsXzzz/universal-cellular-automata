@@ -1,5 +1,7 @@
 # Parity fixture catalogue
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 Date: 2026-12-03
 Files:
 

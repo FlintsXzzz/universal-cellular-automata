@@ -1,5 +1,7 @@
 # Proposed architecture decision records — UCA Engine
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 > **Historical proposal record (2026-12-01), preserved for traceability.** All ADRs here remain `proposed`, not accepted. Post-audit dispositions and rationale for every proposal are in `ADR_DECISION_REGISTER.md`; that register supersedes this document only for disposition, not for the original proposal text.
 
 **Date:** 2026-12-01  

@@ -1,5 +1,7 @@
 # UCA Engine — Verified Baseline (v0.1.0)
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01  
 **Repository inspected:** `/home/hype/projects/universal-cellular-automata`  
 **Git state observed:** branch `master`, no commits yet; all repository files are untracked. No application source code was modified.  

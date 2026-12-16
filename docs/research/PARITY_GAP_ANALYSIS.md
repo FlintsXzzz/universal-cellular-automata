@@ -1,5 +1,7 @@
 # Parity gap analysis — UCA Engine
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 Date: 2026-12-03
 Basis: `shared/parity/cases.json`, `shared/parity/expected.json`,
 `docs/research/PARITY_MATRIX.json`, `scripts/parity_check.py`.

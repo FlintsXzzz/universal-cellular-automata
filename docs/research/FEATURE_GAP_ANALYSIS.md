@@ -1,5 +1,7 @@
 # Feature gap analysis — UCA Engine vs relevant projects
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01. Source of UCA facts: local source/docs verified in `UCA_ENGINE_BASELINE.md`, `docs/SEMANTICS.md`, `docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, `docs/PERFORMANCE.md`, `shared/`, `python/`, `web/`, `scripts/verify.sh` run on 2026-12-01 (all gates green; 201 Python + 93 web tests). External facts are linked in `REFERENCES.md`. This analysis separates **implemented and verified**, **implemented but insufficiently tested**, **partial**, **planned**, **not implemented**, and **unknown**. No app source modified. No external feature is treated as UCA-implemented. 
 
 ## Legend

@@ -1,5 +1,7 @@
 # Parity validation report — UCA Engine
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 Date: 2026-12-03
 Verdict: **Parity verified with limitations.**
 Scope: 115 recorded configurations, 101 with three-way evidence and 14

@@ -1,5 +1,7 @@
 # Parity specification — UCA Engine v1.0
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 Status: normative for this repository's cross-engine parity claims.
 Date: 2026-12-03
 Contract: `docs/SEMANTICS.md` v1.0. Where this document and

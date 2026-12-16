@@ -1,5 +1,7 @@
 # ADR decision register — UCA Engine
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Review date:** 2026-12-03  
 **Scope:** disposition review of the 17 proposals in `ADR_PROPOSALS.md`.  
 **Critical status rule:** **No ADR in this register is accepted as a project decision.** A disposition of “recommend accept” is an engineering recommendation to the maintainer, not an approval. Every ADR remains `proposed` until the maintainer explicitly accepts it. No ADR was implemented and no application source was changed.

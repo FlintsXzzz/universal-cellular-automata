@@ -1,5 +1,7 @@
 # Final research audit — UCA dossier
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Audit date:** 2026-12-03  
 **Scope:** independent revalidation and correction of the UCA research dossier in `docs/research/`, including the four audit documents created on 2026-12-01.  
 **Mode:** read-only research correction. No application source, test, fixture, package, or license file was modified. No package was installed and no candidate code was copied. No Git commit, stage, reset, clean, or branch switch was performed.  

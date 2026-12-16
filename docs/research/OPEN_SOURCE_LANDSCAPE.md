@@ -1,5 +1,7 @@
 # Open-Source Cellular Automata Ecosystem Landscape
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01  
 **Target repository:** `/home/hype/projects/universal-cellular-automata` (**UCA Engine**)  
 **Scope:** Evidence-based due diligence for architecture, simulation semantics, performance, web/Python integration, scientific reproducibility, licensing, security, feature gaps, and adoption.  

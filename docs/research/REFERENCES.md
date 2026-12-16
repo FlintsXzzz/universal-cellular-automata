@@ -1,5 +1,7 @@
 # References
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 ## Scope and conventions
 
 This bibliography supports `docs/research/`. Sources are **primary** where possible: official repositories, source files, release metadata, licenses, package metadata, documentation, papers, and project benchmark reports. No secondary list is used as a substitute for primary evidence.

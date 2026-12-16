@@ -1,5 +1,7 @@
 # License and security review
 
+> **Historical snapshot.** This document records the repository as of its writing date. For current status, see `docs/ROADMAP.md` and `README.md`.
+
 **Research date:** 2026-12-01  
 **Scope:** UCA Engine itself and evidence gathered for `docs/research/`. This is evidence collection, not legal advice and not a completed security audit. No candidate code was copied, installed, or executed. Application source was not modified.
 
