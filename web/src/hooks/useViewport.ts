@@ -34,7 +34,7 @@ interface DragState {
 export interface ViewportControls {
   transform: Transform;
   transformRef: React.MutableRefObject<Transform>;
-  canvasRef: React.RefObject<HTMLCanvasElement>;
+  canvasRef: React.RefObject<HTMLCanvasElement | null>;
   selected: { col: number; row: number } | null;
   hover: { col: number; row: number } | null;
   setSelected: (cell: { col: number; row: number } | null) => void;
